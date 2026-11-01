@@ -94,53 +94,33 @@ export default async function Dashboard() {
           </Link>
         }
       />
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Link className="card p-4 rounded-2xl border border-[var(--line)] bg-[var(--panel)] hover:border-indigo-500/50 hover:shadow-md transition-all group" href="/practice#coding-assistant">
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center text-xs font-bold border border-indigo-500/20 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
-              &lt;/&gt;
-            </span>
-            <strong className="text-xs md:text-sm font-bold text-[var(--text)]">AI Coding Assistant</strong>
-          </div>
-          <p className="text-[11px] text-[var(--muted)]">Review & debug code in the playground</p>
+      <div className="grid grid-4">
+        <Link className="card" href="/practice#coding-assistant">
+          <strong>AI Coding Assistant</strong>
+          <p className="tiny muted">Review code with Cursor</p>
         </Link>
-        <Link className="card p-4 rounded-2xl border border-[var(--line)] bg-[var(--panel)] hover:border-indigo-500/50 hover:shadow-md transition-all group" href="/notebooks">
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center text-xs font-bold border border-indigo-500/20 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
-              <Sparkles className="w-4 h-4" />
-            </span>
-            <strong className="text-xs md:text-sm font-bold text-[var(--text)]">AI Study Notebook</strong>
-          </div>
-          <p className="text-[11px] text-[var(--muted)]">
+        <Link className="card" href="/notebooks">
+          <strong>AI Study Notebook</strong>
+          <p className="tiny muted">
             {notebookCount
               ? `${notebookCount} active notebook${notebookCount > 1 ? "s" : ""}`
-              : "Learn with source-grounded AI"}
+              : "Learn from your materials"}
           </p>
         </Link>
-        <Link className="card p-4 rounded-2xl border border-[var(--line)] bg-[var(--panel)] hover:border-indigo-500/50 hover:shadow-md transition-all group" href="/notebooks#my-notebooks">
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center text-xs font-bold border border-indigo-500/20 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
-              <BookOpen className="w-4 h-4" />
-            </span>
-            <strong className="text-xs md:text-sm font-bold text-[var(--text)]">My Sources</strong>
-          </div>
-          <p className="text-[11px] text-[var(--muted)]">
+        <Link className="card" href="/notebooks#my-notebooks">
+          <strong>My Sources</strong>
+          <p className="tiny muted">
             {sourceCount
               ? `${sourceCount} indexed document${sourceCount > 1 ? "s" : ""}`
-              : "Private grounded knowledge library"}
+              : "Your private source library"}
           </p>
         </Link>
-        <Link className="card p-4 rounded-2xl border border-[var(--line)] bg-[var(--panel)] hover:border-indigo-500/50 hover:shadow-md transition-all group" href="/notebooks#my-notebooks">
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center text-xs font-bold border border-indigo-500/20 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
-              <Target className="w-4 h-4" />
-            </span>
-            <strong className="text-xs md:text-sm font-bold text-[var(--text)]">Study Resources</strong>
-          </div>
-          <p className="text-[11px] text-[var(--muted)]">
+        <Link className="card" href="/notebooks#my-notebooks">
+          <strong>Saved Study Resources</strong>
+          <p className="tiny muted">
             {resourceCount
               ? `${resourceCount} notes, cards & quizzes`
-              : "Saved flashcards & revision sheets"}
+              : "Revisit notes, cards and quizzes"}
           </p>
         </Link>
       </div>

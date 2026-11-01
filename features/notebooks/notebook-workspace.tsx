@@ -430,8 +430,10 @@ export function NotebookWorkspace({
       setError("Select at least one ready source before asking a question.");
       return;
     }
-    // If cloud AI is not configured, automatically route to local grounded document synthesis
-    const useSearch = search || !integration?.configured;
+    if (!search && !integration?.configured) {
+      setError("AI is Not Connected. Configure a provider to generate study resources.");
+      return;
+    }
     const requestedKind = overrideKind ?? kind;
     const requestedQuestion = overrideQuestion ?? question;
 
@@ -443,10 +445,10 @@ export function NotebookWorkspace({
     await perform(async () => {
       const controller = new AbortController();
       request.current = controller;
-      setPendingResponse(useSearch ? "search" : "ai");
+      setPendingResponse(search ? "search" : "ai");
       setStatus(
-        useSearch
-          ? "Analyzing selected sources and extracting answers…"
+        search
+          ? "Searching selected sources for matching passages…"
           : "Grounding answer in sources and verifying citations…",
       );
       window.speechSynthesis?.cancel();
@@ -457,7 +459,7 @@ export function NotebookWorkspace({
           `/api/notebooks/${notebookId}/study`,
           "POST",
           {
-            kind: useSearch ? "search" : requestedKind,
+            kind: search ? "search" : requestedKind,
             question: requestedQuestion,
             sourceIds: selected,
             level,
@@ -465,7 +467,7 @@ export function NotebookWorkspace({
           controller.signal,
         );
 
-        if (useSearch) {
+        if (search) {
           setEvidence(data.evidence);
           setSearchedQuestion(requestedQuestion);
           setResponseMode("search");
@@ -1189,7 +1191,9 @@ export function NotebookWorkspace({
                     setQuestion(chip);
                     void generate("chat", chip, responseMode === "search");
                   }}
-                  disabled={busy || !selected.length}
+                  disabled={
+                    busy || !selected.length || (responseMode === "ai" && !integration?.configured)
+                  }
                 >
                   {chip}
                 </button>
@@ -1220,61 +1224,15 @@ export function NotebookWorkspace({
             {responseMode === "search" ? (
               <section
                 aria-label="Document search results"
-                className="w-full max-w-3xl space-y-4 px-1"
+                className="mx-auto w-full max-w-[680px] space-y-4"
               >
                 {searchedQuestion !== null ? (
                   <>
-                    <div className="flex justify-end mb-2">
-                      <div className="max-w-[85%] px-5 py-3 rounded-full bg-[var(--panel2)] text-sm text-[var(--text)] font-medium border border-[var(--line)]">
+                    <div className="flex justify-end">
+                      <div className="max-w-[85%] px-5 py-3 rounded-full bg-[var(--panel2)] text-sm text-[var(--text)]">
                         {searchedQuestion}
                       </div>
                     </div>
-
-                    {/* Action Bar for search results */}
-                    {documentAnswer.blocks.length ? (
-                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--line)]/50 text-xs">
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            className="px-3 py-1 rounded-lg bg-[var(--panel2)] hover:bg-[var(--line)] text-xs font-semibold text-[var(--text)] flex items-center gap-1.5 transition-colors border border-[var(--line)]"
-                            onClick={() => {
-                              const fullText = documentAnswer.blocks.map((b) => b.text).join("\n\n");
-                              void navigator.clipboard.writeText(fullText);
-                              setStatus("Answer copied to clipboard.");
-                            }}
-                          >
-                            <Copy className="w-3.5 h-3.5" /> Copy
-                          </button>
-                        </div>
-                        <div className="flex items-center gap-2 text-[var(--muted)]">
-                          <span className="px-2 py-0.5 rounded-full bg-[var(--accent)]/10 text-[var(--accent)] font-semibold text-[11px] uppercase tracking-wider">
-                            Grounded Notes
-                          </span>
-                          <span>·</span>
-                          <span>{selected.length} sources grounded</span>
-                        </div>
-                      </div>
-                    ) : null}
-
-                    {/* Collapsible Thoughts indicator */}
-                    {documentAnswer.blocks.length ? (
-                      <details className="text-xs text-[var(--muted)] group">
-                        <summary className="cursor-pointer list-none flex items-center gap-1.5 select-none hover:text-[var(--text)] font-semibold transition-colors py-1">
-                          <span className="w-2 h-2 rounded-full bg-[var(--accent)] inline-block" />
-                          <span>Thoughts</span>
-                          <span className="text-[10px] text-[var(--muted)] group-open:rotate-180 transition-transform">
-                            ▼
-                          </span>
-                        </summary>
-                        <div className="mt-1.5 p-3 rounded-xl bg-[var(--panel2)]/60 border border-[var(--line)]/50 text-xs text-[var(--muted)] space-y-1">
-                          <p>
-                            Verified source extraction across {documentAnswer.blocks.length} key section{documentAnswer.blocks.length === 1 ? "" : "s"}.
-                          </p>
-                          <p>Engine: CodeVerse Grounded Document Retrieval</p>
-                        </div>
-                      </details>
-                    ) : null}
-
                     {documentAnswer.blocks.length ? (
                       <>
                         <div className="space-y-4" aria-label="Answer from uploaded documents">
@@ -1293,7 +1251,7 @@ export function NotebookWorkspace({
                           ))}
                         </div>
                         <details className="border-t border-[var(--line)] pt-3 text-xs text-muted">
-                          <summary className="cursor-pointer font-medium hover:text-[var(--text)]">
+                          <summary className="cursor-pointer">
                             Source passages ({evidence.length})
                           </summary>
                           <div className="mt-3 space-y-2">
@@ -1301,7 +1259,7 @@ export function NotebookWorkspace({
                               <button
                                 key={`${entry.sourceId}-${entry.id}`}
                                 type="button"
-                                className="block text-link text-left hover:underline"
+                                className="block text-link text-left"
                                 onClick={() => {
                                   const source = notebook.sources.find(
                                     (item) => item.id === entry.sourceId,
@@ -1317,7 +1275,7 @@ export function NotebookWorkspace({
                         </details>
                       </>
                     ) : (
-                      <p role="status" className="text-sm text-muted py-6 text-center">
+                      <p role="status">
                         No matching passages found. Try different keywords or select more documents.
                       </p>
                     )}
@@ -1329,10 +1287,10 @@ export function NotebookWorkspace({
                 )}
               </section>
             ) : currentResource ? (
-              <article className="w-full max-w-3xl space-y-4 px-1">
+              <article className="mx-auto w-full max-w-[680px] space-y-4">
                 {/* User question pill matching NotebookLM screenshot */}
                 <div className="flex justify-end mb-2">
-                  <div className="max-w-[85%] px-5 py-3 rounded-full bg-[var(--panel2)] text-sm text-[var(--text)] font-medium border border-[var(--line)]">
+                  <div className="max-w-[85%] px-5 py-3 rounded-full bg-[var(--panel2)] text-sm text-[var(--text)]">
                     {currentResource.question}
                   </div>
                 </div>
@@ -1513,7 +1471,8 @@ export function NotebookWorkspace({
                   disabled={
                     busy ||
                     !selected.length ||
-                    !question.trim()
+                    !question.trim() ||
+                    (responseMode === "ai" && !integration?.configured)
                   }
                 >
                   {responseMode === "search" ? (

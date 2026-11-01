@@ -44,7 +44,7 @@ export function AnswerText({ text, citation }: { text: string; citation?: ReactN
   const flushParagraph = (last = false) => {
     if (!paragraph.length) return;
     elements.push(
-      <p key={`p-${elements.length}`} className={styles.paragraph}>
+      <p key={`p-${elements.length}`} className="my-2">
         {content(paragraph.join(" "), last)}
       </p>,
     );
@@ -53,7 +53,7 @@ export function AnswerText({ text, citation }: { text: string; citation?: ReactN
   const flushList = (last = false) => {
     if (!list) return;
     const items = list.items.map((item, index) => (
-      <li key={index}>
+      <li key={index} className="pl-1.5">
         {content(item, last && index === list!.items.length - 1)}
       </li>
     ));
@@ -62,12 +62,12 @@ export function AnswerText({ text, citation }: { text: string; citation?: ReactN
         <ol
           key={`l-${elements.length}`}
           start={list.start}
-          className={styles.orderedList}
+          className="my-2 list-decimal space-y-2 pl-6"
         >
           {items}
         </ol>
       ) : (
-        <ul key={`l-${elements.length}`} className={styles.bulletList}>
+        <ul key={`l-${elements.length}`} className="my-2 list-[circle] space-y-2 pl-6">
           {items}
         </ul>
       ),
@@ -95,7 +95,7 @@ export function AnswerText({ text, citation }: { text: string; citation?: ReactN
       flushList();
       elements.push(
         heading ? (
-          <h3 key={`h-${index}`} className={styles.heading}>
+          <h3 key={`h-${index}`} className="mb-2 mt-5 text-[15px] font-medium leading-6 first:mt-0">
             {content(heading[1], last)}
           </h3>
         ) : (

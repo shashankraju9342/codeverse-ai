@@ -65,97 +65,63 @@ function boldTerm(text: string, term?: string) {
 // Extract and organize source wording locally. Document search remains available
 // without an AI connection and never invents missing sections or explanations.
 export function formatDocumentAnswer(question: string, evidence: Evidence[]): StudyOutput {
-  const overview = /\b(?:summarize|summary|overview|cheatsheet|all key ideas|review)\b/i.test(question);
+  const overview = /\b(?:summarize|summary|overview|cheatsheet)\b/i.test(question);
   const term = clean(question)
-    .replace(/^(?:what (?:is|are)|explain|describe|define|tell me about|why (?:is|are|do|does)|how (?:does|do|is|are)|what are the)\s+(?:the\s+)?/i, "")
+    .replace(/^(?:what (?:is|are)|explain|describe|define|tell me about)\s+(?:the\s+)?/i, "")
     .replace(/[?.!]+$/, "");
   const words = term.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
-
-  // Detect specific intent like "why", "how", "types", "architecture"
-  const isWhy = /\b(?:why|need|needed|purpose|motivation|benefit|advantages?)\b/i.test(question);
-  const isHow = /\b(?:how|working|works|steps?|process|procedure|algorithm)\b/i.test(question);
-  const isTypes = /\b(?:types?|kinds?|varieties|classes|categories)\b/i.test(question);
-
   const score = (value: string) => {
     const lower = value.toLowerCase();
-    let s = words.reduce((sum, word) => sum + (lower.includes(word) ? 1 : 0), 0);
-    if (term && lower.includes(term.toLowerCase())) s += 4;
-    return s;
+    return (
+      words.reduce((sum, word) => sum + (lower.includes(word) ? 1 : 0), 0) +
+      (term && lower.includes(term.toLowerCase()) ? 3 : 0)
+    );
   };
-
   const ranked = [...evidence].sort((a, b) => score(b.text) - score(a.text));
   const all = ranked.flatMap(sections);
-
-  // Score each section specifically
-  const scoredSections = all.map((section) => {
-    const headingLower = section.heading.toLowerCase();
-    const textLower = section.lines.join(" ").toLowerCase();
-    let s = score(headingLower) * 3 + score(textLower);
-
-    if (isWhy && /why|need|motivation|purpose|advantage|benefit/i.test(headingLower)) s += 5;
-    if (isHow && /how|working|step|process|procedure/i.test(headingLower)) s += 5;
-    if (isTypes && /type|kind|category/i.test(headingLower)) s += 5;
-
-    return { section, score: s };
-  }).filter(({ score: s }) => overview || s > 0);
-
-  scoredSections.sort((a, b) => b.score - a.score);
-
-  const opening = scoredSections[0]?.section || all.find(
+  const opening = all.find(
     (section) =>
       sentences(section).length &&
       (overview || !words.length || score(section.lines.join(" ")) > 0),
   );
-
   if (!opening) return { insufficient: true, blocks: [], cards: [], quiz: [] };
-
   const cite = (source: Evidence) => ({
     sourceId: source.sourceId,
     chunkId: source.id,
     quote: source.text.slice(0, 1800),
   });
-
   const introductory = sentences(opening).slice(0, 2);
   const seen = new Set(introductory.map((line) => line.toLowerCase()));
   const usedHeadings = new Set<string>();
-
   const blocks: StudyOutput["blocks"] = [
     { text: boldTerm(introductory.join(" "), term), citation: cite(opening.source) },
   ];
-
-  // For a focused question, restrict to at most 2-3 most relevant sections
-  const maxSections = overview ? 6 : (isWhy || isHow || isTypes ? 2 : 3);
-
-  for (const { section } of scoredSections) {
-    if (blocks.length >= maxSections + 1) break;
-
-    // Skip redundant definition paragraphs that match opening
-    if (/^(?:what (?:is|are)|definition)/i.test(section.heading) && blocks.length > 1) continue;
-
-    const heading = section.heading || (isWhy ? "Why It Is Needed" : isHow ? "How It Works" : "Key Properties");
+  for (const section of all) {
+    if (blocks.length >= 6) break;
+    if (
+      !overview &&
+      section.source !== opening.source &&
+      words.length &&
+      score(section.heading + " " + section.lines.join(" ")) === 0
+    )
+      continue;
+    // Definition paragraphs repeat the opening; keep one direct introduction.
+    if (/^(?:what (?:is|are)|definition)/i.test(section.heading)) continue;
+    const heading = section.heading || "Key Points";
     if (usedHeadings.has(heading.toLowerCase())) continue;
-
-    // If looking for "why", do not include unrelated sections like "types" or "parameters"
-    if (isWhy && !/why|need|motivation|purpose|advantage|benefit/i.test(heading) && blocks.length >= 2) continue;
-    if (isTypes && !/type|kind|category|variety/i.test(heading) && blocks.length >= 2) continue;
-
     const items = sentences(section)
       .filter((line) => !seen.has(line.toLowerCase()))
-      .slice(0, 4);
-
+      .slice(0, 5);
     if (!items.length) continue;
     items.forEach((line) => seen.add(line.toLowerCase()));
     usedHeadings.add(heading.toLowerCase());
-
     const ordered = /basic idea|steps?|how|working|process|procedure|architecture|layers/i.test(
       heading,
     );
-
     blocks.push({
       text: `## ${heading}\n${items.map((line, index) => `${ordered ? `${index + 1}.` : "-"} ${boldTerm(line)}`).join("\n")}`,
       citation: cite(section.source),
     });
   }
-
   return { insufficient: false, blocks, cards: [], quiz: [] };
 }

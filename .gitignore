@@ -11,4 +11,3 @@ test-results/
 *.tsbuildinfo
 generated/
 public/ide-assets/
-*.log

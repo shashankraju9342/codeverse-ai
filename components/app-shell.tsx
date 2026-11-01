@@ -40,7 +40,7 @@ const links = [
   { href: "/leaderboard", label: "Leaderboard", icon: Award },
   { href: "/certificates", label: "Certificates", icon: Award },
   { href: "/ai-tutor", label: "AI tutor", icon: MessageSquare },
-  { href: "/notebooks", label: "AI Study Notebook", icon: Sparkles },
+  { href: "/notebooks", label: "AI Study Notebook", icon: BookOpen },
 ];
 export function AppShell({
   children,

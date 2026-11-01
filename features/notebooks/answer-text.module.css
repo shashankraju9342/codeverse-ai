@@ -1,87 +1,50 @@
 .content {
-  font-size: 15px;
-  line-height: 1.7;
+  font-size: 14px;
+  line-height: 1.55;
   color: var(--text);
   overflow-wrap: anywhere;
 }
 
-.heading {
-  margin: 24px 0 10px;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: -0.01em;
-  color: var(--text);
+.content h3 {
+  margin: 20px 0 8px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: normal;
 }
 
-.heading:first-child {
+.content h3:first-child {
   margin-top: 0;
 }
 
-.paragraph {
-  margin: 10px 0;
-  color: var(--text);
-  line-height: 1.7;
-  font-size: 15px;
-}
-
-.bulletList {
-  margin: 12px 0;
-  padding-left: 24px;
-  list-style-type: circle;
-}
-
-.bulletList li {
+.content p {
   margin: 8px 0;
-  padding-left: 4px;
-  line-height: 1.65;
-  color: var(--text);
-  font-size: 15px;
-}
-
-.orderedList {
-  margin: 12px 0;
-  padding-left: 24px;
-  list-style-type: decimal;
-}
-
-.orderedList li {
-  margin: 8px 0;
-  padding-left: 4px;
-  line-height: 1.65;
-  color: var(--text);
-  font-size: 15px;
+  color: inherit;
+  line-height: inherit;
 }
 
 .content strong {
   font-weight: 600;
-  color: var(--text);
 }
 
 .citation {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  margin-left: 5px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
   border-radius: 999px;
   background: var(--panel2);
-  border: 1px solid var(--line);
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 9px;
+  font-weight: 500;
   line-height: 1;
-  vertical-align: middle;
-  cursor: pointer;
-  transition: all 0.15s ease;
+  vertical-align: super;
 }
 
 .citation:hover {
-  background: var(--panel);
   color: var(--text);
-  border-color: var(--accent);
 }
 
 .citation:focus-visible {
@@ -102,24 +65,16 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 14px;
+  padding: 8px 12px;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  font-size: 13px;
-  font-weight: 500;
+  border-radius: 10px;
+  font-size: 14px;
   cursor: pointer;
-  transition: all 0.15s ease;
-  background: var(--panel2);
-}
-
-.responseChoice:hover {
-  border-color: var(--accent);
 }
 
 .responseChoice:has(input:checked) {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, var(--panel2));
-  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
 }
 
 .responseChoice input {
@@ -132,7 +87,7 @@
   margin: 0;
   color: var(--text);
   font-size: 14px;
-  line-height: 1.65;
+  line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

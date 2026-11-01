@@ -1,0 +1,93 @@
+
+> codeverse-ai@0.1.0 predev
+> npm run ide:assets
+
+
+> codeverse-ai@0.1.0 ide:assets
+> tsx scripts/build-ide.ts
+
+Built local IDE worker and pinned WASM assets.
+
+> codeverse-ai@0.1.0 dev
+> next dev --webpack --hostname 127.0.0.1
+
+▲ Next.js 16.4.3 (webpack)
+- Local:         http://127.0.0.1:3000
+- Network:       http://127.0.0.1:3000
+- Environments: .env
+✓ Ready in 1887ms
+✓ Running next.config.ts took 378ms
+- Experiments (use with caution):
+  ✓ webpackMemoryOptimizations
+
+○ Compiling /page ...
+ GET / 200 in 1803ms (next.js: 368ms, application-code: 1435ms)
+ GET / 200 in 431ms (next.js: 45ms, application-code: 386ms)
+○ Compiling /(auth)/sign-up/page ...
+ GET /sign-up 200 in 454ms (next.js: 313ms, application-code: 140ms)
+ GET /sign-up 200 in 80ms (next.js: 8ms, application-code: 72ms)
+ GET /sign-in 200 in 247ms (next.js: 174ms, application-code: 72ms)
+ POST /api/auth/sign-in/email 200 in 2.1s (next.js: 1470ms, application-code: 652ms)
+ GET /dashboard 200 in 1395ms (next.js: 271ms, application-code: 1123ms)
+ GET /dashboard 200 in 657ms (next.js: 18ms, application-code: 639ms)
+ GET /notebooks 200 in 792ms (next.js: 294ms, application-code: 498ms)
+ GET /api/notebooks 200 in 550ms (next.js: 87ms, application-code: 463ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 2.1s (next.js: 1735ms, application-code: 316ms)
+ GET /api/notebooks 200 in 288ms (next.js: 14ms, application-code: 274ms)
+ GET /api/notebooks/cmvujlo220001cg7kg43i0hq6 200 in 1776ms (next.js: 1383ms, application-code: 394ms)
+ POST /api/notebooks/cmvujlo220001cg7kg43i0hq6/study 200 in 4.6s (next.js: 1501ms, application-code: 3.1s)
+ DELETE /api/notebooks/cmvujlo220001cg7kg43i0hq6/sources 200 in 1874ms (next.js: 1427ms, application-code: 447ms)
+ GET /api/notebooks/cmvujlo220001cg7kg43i0hq6 200 in 91ms (next.js: 19ms, application-code: 72ms)
+ POST /api/notebooks/cmvujlo220001cg7kg43i0hq6/sources 201 in 2.4s (next.js: 15ms, application-code: 2.4s)
+ GET /api/notebooks/cmvujlo220001cg7kg43i0hq6 200 in 77ms (next.js: 11ms, application-code: 67ms)
+ POST /api/notebooks/cmvujlo220001cg7kg43i0hq6/study 200 in 82s (next.js: 20ms, application-code: 82s)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 1031ms (next.js: 337ms, application-code: 694ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 1570ms (next.js: 19ms, application-code: 1551ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 223ms (next.js: 8ms, application-code: 216ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 717ms (next.js: 221ms, application-code: 496ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 840ms (next.js: 13ms, application-code: 827ms)
+ GET /api/notebooks 200 in 1545ms (next.js: 287ms, application-code: 1257ms)
+ GET /api/notebooks/cmvujlo220001cg7kg43i0hq6 200 in 1589ms (next.js: 305ms, application-code: 1284ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 389ms (next.js: 138ms, application-code: 252ms)
+○ Compiling /api/notebooks/[id]/route ...
+ GET /api/notebooks 200 in 1346ms (next.js: 248ms, application-code: 1098ms)
+ GET /api/notebooks/cmvujlo220001cg7kg43i0hq6 200 in 1372ms (next.js: 260ms, application-code: 1112ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 473ms (next.js: 116ms, application-code: 357ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 160ms (next.js: 10ms, application-code: 150ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 655ms (next.js: 126ms, application-code: 529ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 674ms (next.js: 289ms, application-code: 385ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 411ms (next.js: 135ms, application-code: 276ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 1391ms (next.js: 13ms, application-code: 1378ms)
+ GET /api/notebooks 200 in 1416ms (next.js: 389ms, application-code: 1026ms)
+ GET /api/notebooks/cmvujlo220001cg7kg43i0hq6 200 in 1435ms (next.js: 398ms, application-code: 1037ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 556ms (next.js: 217ms, application-code: 339ms)
+ POST /api/notebooks/cmvujlo220001cg7kg43i0hq6/study 200 in 1236ms (next.js: 99ms, application-code: 1137ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 321ms (next.js: 40ms, application-code: 281ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 907ms (next.js: 337ms, application-code: 571ms)
+ GET /api/notebooks 200 in 1038ms (next.js: 252ms, application-code: 785ms)
+ GET /api/notebooks/cmvujlo220001cg7kg43i0hq6 200 in 1070ms (next.js: 259ms, application-code: 810ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 314ms (next.js: 87ms, application-code: 227ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 390ms (next.js: 106ms, application-code: 284ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 408ms (next.js: 142ms, application-code: 266ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 985ms (next.js: 553ms, application-code: 432ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 341ms (next.js: 98ms, application-code: 243ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 619ms (next.js: 170ms, application-code: 449ms)
+ POST /api/notebooks/cmvujlo220001cg7kg43i0hq6/study 200 in 1988ms (next.js: 559ms, application-code: 1430ms)
+ POST /api/notebooks/cmvujlo220001cg7kg43i0hq6/study 502 in 6.8s (next.js: 14ms, application-code: 6.8s)
+ POST /api/notebooks/cmvujlo220001cg7kg43i0hq6/study 200 in 5.3s (next.js: 9ms, application-code: 5.3s)
+ POST /api/notebooks/cmvujlo220001cg7kg43i0hq6/study 200 in 9.2s (next.js: 10ms, application-code: 9.2s)
+ POST /api/notebooks/cmvujlo220001cg7kg43i0hq6/study 200 in 146ms (next.js: 14ms, application-code: 133ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 409ms (next.js: 117ms, application-code: 292ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 751ms (next.js: 346ms, application-code: 405ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 210ms (next.js: 9ms, application-code: 201ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 454ms (next.js: 147ms, application-code: 308ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 1783ms (next.js: 510ms, application-code: 1273ms)
+ GET /notebooks/cmvujlo220001cg7kg43i0hq6 200 in 527ms (next.js: 111ms, application-code: 416ms)
+ POST /api/notebooks/cmvujlo220001cg7kg43i0hq6/study 200 in 1929ms (next.js: 546ms, application-code: 1383ms)
+ POST /api/notebooks/cmvujlo220001cg7kg43i0hq6/study 200 in 2.4s (next.js: 11ms, application-code: 2.4s)
+ POST /api/notebooks/cmvujlo220001cg7kg43i0hq6/study 429 in 792ms (next.js: 9ms, application-code: 783ms)
+ POST /api/notebooks/cmvujlo220001cg7kg43i0hq6/study 429 in 721ms (next.js: 10ms, application-code: 711ms)
+○ Compiling /api/health/route ...
+ GET /api/health 200 in 324ms (next.js: 157ms, application-code: 167ms)
+ GET / 200 in 469ms (next.js: 112ms, application-code: 357ms)
+[?25h
