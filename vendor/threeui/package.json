@@ -1,0 +1,16 @@
+{
+  "name": "@designcodeio/threeui",
+  "version": "0.0.0-kage.c8e06b90397a",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/shaders/landing-pages/KageLandingPage.tsx",
+    "./style.css": "./src/shaders/threeui.css"
+  },
+  "sideEffects": ["**/*.css"],
+  "peerDependencies": {
+    "react": ">=18 <20",
+    "react-dom": ">=18 <20"
+  }
+}

@@ -1,0 +1,705 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+}
+enum Role {
+  STUDENT
+  INSTRUCTOR
+  ADMIN
+  SUPER_ADMIN
+}
+enum QuestionType {
+  MCQ
+  MSQ
+  NAT
+}
+enum ContentStatus {
+  DRAFT
+  REVIEW
+  VERIFIED
+  ARCHIVED
+}
+model User {
+  id String @id
+  name String
+  email String @unique
+  emailVerified Boolean @default(false)
+  image String?
+  role Role @default(STUDENT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  sessions Session[]
+  accounts Account[]
+  profile Profile?
+  enrollments Enrollment[]
+  progress LessonProgress[]
+  xp XPTransaction[]
+  achievements UserAchievement[]
+  certificates Certificate[]
+  quizAttempts QuizAttempt[]
+  gateAttempts GateQuestionAttempt[]
+  mastery GateTopicMastery[]
+  testAttempts GateTestAttempt[]
+  bookmarks GateBookmark[]
+  mistakes GateMistake[]
+  studyPlans GateStudyPlan[]
+  notifications Notification[]
+  notes UserNote[]
+  submissions ProjectSubmission[]
+  reviews Review[]
+  conversations Conversation[]
+  events AnalyticsEvent[]
+  audits AuditLog[]
+  reports QuestionReport[]
+  exerciseSubmissions ExerciseSubmission[]
+  codingProjects CodingProject[]
+  studyNotebooks StudyNotebook[]
+  codingRuns CodingAssistantRun[]
+}
+model StudyNotebook {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  title String
+  folder String @default("")
+  courseId String?
+  lessonId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  sources StudySource[]
+  resources StudyResource[]
+  @@index([userId,updatedAt])
+}
+model StudySource {
+  id String @id @default(cuid())
+  notebookId String
+  notebook StudyNotebook @relation(fields:[notebookId],references:[id],onDelete:Cascade)
+  title String
+  kind String
+  provenance String @default("")
+  status String @default("PROCESSING")
+  error String?
+  chunks Json @default("[]")
+  bytes Int @default(0)
+  createdAt DateTime @default(now())
+  @@index([notebookId,createdAt])
+}
+model StudyResource {
+  id String @id @default(cuid())
+  notebookId String
+  notebook StudyNotebook @relation(fields:[notebookId],references:[id],onDelete:Cascade)
+  kind String
+  question String
+  level String
+  provider String
+  content Json
+  createdAt DateTime @default(now())
+  @@index([notebookId,createdAt])
+}
+model CodingAssistantRun {
+  id String @id
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  agentId String?
+  remoteRunId String?
+  status String @default("STARTING")
+  prompt String
+  result Json?
+  cancelRequested Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([userId,createdAt])
+}
+model CodingProject {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  name String
+  languageId String
+  files Json
+  stdin String @default("")
+  version Int @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([userId,updatedAt])
+}
+model Session {
+  id String @id
+  token String @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  @@index([userId])
+}
+model Account {
+  id String @id
+  accountId String
+  providerId String
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  accessToken String?
+  refreshToken String?
+  idToken String?
+  accessTokenExpiresAt DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope String?
+  password String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([providerId,accountId])
+  @@index([userId])
+}
+model Verification {
+  id String @id
+  identifier String
+  value String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([identifier])
+}
+model Profile {
+  id String @id @default(cuid())
+  userId String @unique
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  username String? @unique
+  bio String @default("")
+  goals String[] @default([])
+  experience String @default("Beginner")
+  dailyMinutes Int @default(30)
+  targetYear Int?
+  targetScore Int @default(65)
+  gateBranch String @default("CS")
+  onboardingComplete Boolean @default(false)
+  publicProfile Boolean @default(false)
+  leaderboardVisible Boolean @default(false)
+  saveConversations Boolean @default(false)
+  notificationsEnabled Boolean @default(true)
+  totalXP Int @default(0)
+  currentLevel Int @default(1)
+  streak Int @default(0)
+  lastActivityDay String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Category {
+  id String @id @default(cuid())
+  name String @unique
+  slug String @unique
+  courses Course[]
+}
+model Course {
+  id String @id @default(cuid())
+  slug String @unique
+  title String
+  subtitle String
+  description String
+  categoryId String
+  category Category @relation(fields:[categoryId],references:[id])
+  level String @default("Beginner")
+  language String @default("English")
+  instructor String @default("Codeverse curriculum team")
+  skills String[]
+  outcomes String[]
+  requirements String[]
+  durationMinutes Int
+  color String @default("violet")
+  premium Boolean @default(false)
+  published Boolean @default(false)
+  curriculumVersion Int @default(1)
+  curriculumState String @default("FOUNDATION")
+  roadmap Json @default("[]")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  modules Module[]
+  enrollments Enrollment[]
+  certificates Certificate[]
+  reviews Review[]
+  pathCourses LearningPathCourse[]
+  @@index([categoryId,published])
+}
+model Module {
+  id String @id @default(cuid())
+  title String
+  position Int
+  stage String @default("BEGINNER")
+  status String @default("PUBLISHED")
+  objectives String[] @default([])
+  prerequisites String[] @default([])
+  completionCriteria String @default("")
+  courseId String
+  course Course @relation(fields:[courseId],references:[id],onDelete:Cascade)
+  lessons Lesson[]
+  projects Project[]
+  @@unique([courseId,position])
+}
+model Lesson {
+  id String @id @default(cuid())
+  title String
+  type String @default("ARTICLE")
+  content String
+  status String @default("PUBLISHED")
+  objectives String[] @default([])
+  durationMinutes Int @default(10)
+  position Int
+  preview Boolean @default(false)
+  videoUrl String?
+  resources Json @default("[]")
+  moduleId String
+  module Module @relation(fields:[moduleId],references:[id],onDelete:Cascade)
+  quiz Quiz?
+  progress LessonProgress[]
+  notes UserNote[]
+  exercises CourseExercise[]
+  @@unique([moduleId,position])
+}
+model Enrollment {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  courseId String
+  course Course @relation(fields:[courseId],references:[id],onDelete:Cascade)
+  saved Boolean @default(false)
+  lastLessonId String?
+  lastActivityAt DateTime @default(now())
+  completedAt DateTime?
+  createdAt DateTime @default(now())
+  @@unique([userId,courseId])
+}
+model LessonProgress {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  lessonId String
+  lesson Lesson @relation(fields:[lessonId],references:[id],onDelete:Cascade)
+  completedAt DateTime @default(now())
+  @@unique([userId,lessonId])
+}
+model Quiz {
+  id String @id @default(cuid())
+  lessonId String @unique
+  lesson Lesson @relation(fields:[lessonId],references:[id],onDelete:Cascade)
+  passPercent Int @default(70)
+  questions QuizQuestion[]
+  attempts QuizAttempt[]
+}
+model QuizQuestion {
+  id String @id @default(cuid())
+  quizId String
+  quiz Quiz @relation(fields:[quizId],references:[id],onDelete:Cascade)
+  prompt String
+  options String[]
+  correct Int
+  kind String @default("MCQ")
+  topic String @default("")
+  difficulty String @default("Easy")
+  answerKey Json?
+  marks Float @default(1)
+  explanation String
+  position Int
+}
+model QuizAttempt {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  quizId String
+  quiz Quiz @relation(fields:[quizId],references:[id],onDelete:Cascade)
+  answers Json
+  percent Float
+  createdAt DateTime @default(now())
+  @@index([userId,quizId])
+}
+model LearningPath {
+  id String @id @default(cuid())
+  slug String @unique
+  title String
+  description String
+  courses LearningPathCourse[]
+}
+model LearningPathCourse {
+  id String @id @default(cuid())
+  pathId String
+  path LearningPath @relation(fields:[pathId],references:[id],onDelete:Cascade)
+  courseId String
+  course Course @relation(fields:[courseId],references:[id],onDelete:Cascade)
+  position Int
+  @@unique([pathId,courseId])
+}
+model XPTransaction {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  event String
+  reference String
+  amount Int
+  createdAt DateTime @default(now())
+  @@unique([userId,event,reference])
+  @@index([createdAt,userId])
+}
+model Achievement {
+  id String @id
+  title String
+  description String
+  icon String
+  users UserAchievement[]
+}
+model UserAchievement {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  achievementId String
+  achievement Achievement @relation(fields:[achievementId],references:[id],onDelete:Cascade)
+  createdAt DateTime @default(now())
+  @@unique([userId,achievementId])
+}
+model Certificate {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  courseId String
+  course Course @relation(fields:[courseId],references:[id])
+  studentName String
+  curriculumVersion Int @default(1)
+  issuedAt DateTime @default(now())
+  @@unique([userId,courseId])
+}
+model Project {
+  id String @id @default(cuid())
+  slug String @unique
+  title String
+  description String
+  level String
+  technologies String[]
+  hours Int
+  milestones String[]
+  rubric String[]
+  xp Int @default(150)
+  moduleId String?
+  module Module? @relation(fields:[moduleId],references:[id],onDelete:SetNull)
+  brief Json @default("{}")
+  submissions ProjectSubmission[]
+}
+model ProjectSubmission {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  projectId String
+  project Project @relation(fields:[projectId],references:[id],onDelete:Cascade)
+  milestones Int[] @default([])
+  githubUrl String?
+  liveUrl String?
+  description String @default("")
+  submittedAt DateTime?
+  reviewedAt DateTime?
+  approved Boolean @default(false)
+  feedback String @default("")
+  @@unique([userId,projectId])
+}
+model CourseExercise {
+  id String @id
+  lessonId String
+  lesson Lesson @relation(fields:[lessonId],references:[id],onDelete:Cascade)
+  title String
+  kind String
+  language String
+  difficulty String @default("Easy")
+  topic String
+  statement String
+  starterCode String @default("")
+  examples Json @default("[]")
+  hints String[] @default([])
+  evaluationMode String @default("EXACT")
+  acceptedAnswers String[] @default([])
+  explanation String
+  referenceSolution String
+  required Boolean @default(true)
+  position Int
+  submissions ExerciseSubmission[]
+  @@unique([lessonId,position])
+}
+model ExerciseSubmission {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  exerciseId String
+  exercise CourseExercise @relation(fields:[exerciseId],references:[id],onDelete:Cascade)
+  requestId String
+  source String @default("")
+  answer String @default("")
+  status String @default("DRAFT")
+  feedback String @default("")
+  reviewedAt DateTime?
+  createdAt DateTime @default(now())
+  @@unique([userId,requestId])
+  @@index([userId,exerciseId,createdAt])
+}
+model Review {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  courseId String
+  course Course @relation(fields:[courseId],references:[id],onDelete:Cascade)
+  rating Int
+  text String
+  approved Boolean @default(false)
+  createdAt DateTime @default(now())
+  @@unique([userId,courseId])
+}
+model GateBranch {
+  id String @id
+  name String
+  subjects GateSubject[]
+  tests GateTest[]
+}
+model GateSubject {
+  id String @id @default(cuid())
+  slug String @unique
+  name String
+  branchId String
+  branch GateBranch @relation(fields:[branchId],references:[id])
+  position Int
+  topics GateTopic[]
+}
+model GateTopic {
+  id String @id @default(cuid())
+  name String
+  slug String @unique
+  subjectId String
+  subject GateSubject @relation(fields:[subjectId],references:[id],onDelete:Cascade)
+  questions GateQuestion[]
+  mastery GateTopicMastery[]
+}
+model GateQuestion {
+  id String @id @default(cuid())
+  topicId String
+  topic GateTopic @relation(fields:[topicId],references:[id])
+  type QuestionType
+  text String
+  normalizedHash String @unique
+  options String[] @default([])
+  correctOptions Int[] @default([])
+  numericAnswer Float?
+  numericTolerance Float @default(0)
+  explanation String
+  difficulty String @default("Medium")
+  marks Float @default(1)
+  negativeMarks Float @default(0.3333333333)
+  sourceLabel String @default("PRACTICE")
+  sourceName String
+  sourceUrl String?
+  sourceDocument String?
+  year Int?
+  paperSet String?
+  questionNumber Int?
+  sourceIdentity String? @unique
+  status ContentStatus @default(DRAFT)
+  reviewerId String?
+  reviewedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  attempts GateQuestionAttempt[]
+  bookmarks GateBookmark[]
+  mistakes GateMistake[]
+  tests GateTestQuestion[]
+  reports QuestionReport[]
+  @@index([topicId,status,type])
+}
+model GateQuestionAttempt {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  questionId String
+  question GateQuestion @relation(fields:[questionId],references:[id])
+  requestId String
+  answer Json
+  correct Boolean
+  marks Float
+  timeSeconds Int
+  confidence Int @default(3)
+  mode String @default("PRACTICE")
+  createdAt DateTime @default(now())
+  @@unique([userId,requestId])
+  @@index([userId,questionId,createdAt])
+}
+model GateTopicMastery {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  topicId String
+  topic GateTopic @relation(fields:[topicId],references:[id],onDelete:Cascade)
+  attempted Int @default(0)
+  correct Int @default(0)
+  averageTime Float @default(0)
+  mastery Float @default(0)
+  confidence Float @default(0)
+  lastPracticed DateTime @default(now())
+  nextRevisionAt DateTime @default(now())
+  revisionCount Int @default(0)
+  @@unique([userId,topicId])
+}
+model GateTest {
+  id String @id @default(cuid())
+  title String
+  description String
+  branchId String
+  branch GateBranch @relation(fields:[branchId],references:[id])
+  type String @default("MIXED")
+  durationMinutes Int @default(180)
+  published Boolean @default(false)
+  questions GateTestQuestion[]
+  attempts GateTestAttempt[]
+}
+model GateTestQuestion {
+  id String @id @default(cuid())
+  testId String
+  test GateTest @relation(fields:[testId],references:[id],onDelete:Cascade)
+  questionId String
+  question GateQuestion @relation(fields:[questionId],references:[id])
+  position Int
+  @@unique([testId,questionId])
+}
+model GateTestAttempt {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  testId String
+  test GateTest @relation(fields:[testId],references:[id])
+  snapshot Json
+  answers Json @default("{}")
+  reviewIds String[] @default([])
+  visitedIds String[] @default([])
+  version Int @default(0)
+  startedAt DateTime @default(now())
+  expiresAt DateTime
+  submittedAt DateTime?
+  score Float?
+  submissionReason String?
+  maxScore Float?
+  result Json?
+  @@index([userId,submittedAt])
+}
+model GateBookmark {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  questionId String
+  question GateQuestion @relation(fields:[questionId],references:[id],onDelete:Cascade)
+  note String @default("")
+  tags String[] @default([])
+  @@unique([userId,questionId])
+}
+model GateMistake {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  questionId String
+  question GateQuestion @relation(fields:[questionId],references:[id],onDelete:Cascade)
+  count Int @default(1)
+  understood Boolean @default(false)
+  note String @default("")
+  updatedAt DateTime @updatedAt
+  @@unique([userId,questionId])
+}
+model GateStudyPlan {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  examDate DateTime
+  dailyMinutes Int
+  targetScore Int
+  createdAt DateTime @default(now())
+  tasks GateStudyTask[]
+}
+model GateStudyTask {
+  id String @id @default(cuid())
+  planId String
+  plan GateStudyPlan @relation(fields:[planId],references:[id],onDelete:Cascade)
+  title String
+  dueAt DateTime
+  minutes Int
+  completedAt DateTime?
+}
+model Notification {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  title String
+  href String
+  read Boolean @default(false)
+  createdAt DateTime @default(now())
+}
+model UserNote {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  lessonId String
+  lesson Lesson @relation(fields:[lessonId],references:[id],onDelete:Cascade)
+  text String
+  bookmarked Boolean @default(false)
+  @@unique([userId,lessonId])
+}
+model Conversation {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  title String
+  messages Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model AnalyticsEvent {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  type String
+  entityId String?
+  createdAt DateTime @default(now())
+  @@index([type,createdAt])
+}
+model AuditLog {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id])
+  action String
+  entity String
+  entityId String
+  createdAt DateTime @default(now())
+}
+model QuestionReport {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  questionId String
+  question GateQuestion @relation(fields:[questionId],references:[id],onDelete:Cascade)
+  reason String
+  resolved Boolean @default(false)
+  createdAt DateTime @default(now())
+}
+model RateLimit {
+  key String @id
+  count Int @default(0)
+  expiresAt DateTime
+}
+model MaintenanceJob {
+  id String @id
+  startedAt DateTime
+  finishedAt DateTime?
+  succeededAt DateTime?
+  processed Int @default(0)
+  failed Int @default(0)
+  runs Int @default(0)
+}
+model Subscription {
+  id String @id @default(cuid())
+  userId String @unique
+  provider String
+  externalId String @unique
+  status String
+  expiresAt DateTime?
+}

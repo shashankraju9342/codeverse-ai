@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.next-staging/
+.env
+.env.*
+!.env.example
+.local/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+generated/
+public/ide-assets/
+*.log

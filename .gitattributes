@@ -1,0 +1,4 @@
+/public/landing-pages/kage.html -text
+/public/landing-pages/secret-pathways-assets/** -text
+/vendor/threeui/src/shaders/** -text
+/vendor/threeui/registered/** -text

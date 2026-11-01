@@ -1,6 +1,13 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
   transpilePackages: ["@designcodeio/threeui"],
+  outputFileTracingIncludes: {
+    "/api/notebooks/*/sources": [
+      "./services/pdf-extract.mjs",
+      "./node_modules/pdfjs-dist/**/*",
+      "./node_modules/@napi-rs/canvas/**/*",
+    ],
+  },
   logging: {
     incomingRequests: {
       ignore: [/\/api\/auth\/(?:verify-email|reset-password)/, /\/reset-password/],

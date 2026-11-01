@@ -1,0 +1,42 @@
+name: codeverse-native
+services:
+  development:
+    image: postgres:17-alpine
+    ports:
+      - "127.0.0.1:5440:5432"
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/database_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    secrets:
+      - source: development_password
+        target: database_password
+    volumes:
+      - development:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      retries: 20
+  staging:
+    image: postgres:17-alpine
+    ports:
+      - "127.0.0.1:5441:5432"
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/database_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    secrets:
+      - source: staging_password
+        target: database_password
+    volumes:
+      - staging:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      retries: 20
+secrets:
+  development_password:
+    file: .local/native/development.secret
+  staging_password:
+    file: .local/native/staging.secret
+volumes:
+  development:
+  staging:
