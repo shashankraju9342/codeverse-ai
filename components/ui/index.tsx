@@ -1,6 +1,7 @@
 import Link from "next/link";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
-import { ArrowUpRight, BookOpen, Orbit } from "lucide-react";
+import { ArrowUpRight, BookOpen } from "lucide-react";
 export function Card({
   children,
   className = "",
@@ -40,11 +41,17 @@ export function Empty({
 }) {
   return (
     <div className="empty">
-      <Orbit size={32} />
+      <Image
+        className="empty-pixel-art"
+        src="/images/pixel/quest-books.svg"
+        alt=""
+        width={112}
+        height={112}
+      />
       <h3>{title}</h3>
       <p>{description}</p>
       {href && (
-        <Link className="button secondary" href={href}>
+        <Link className="button primary" href={href}>
           {label}
         </Link>
       )}
@@ -115,19 +122,14 @@ export function CourseCard({
   return (
     <Link className="course-card card" href={`/courses/${course.slug}`}>
       <div className={`course-art ${course.color}`}>
-        <div className="art-grid" />
-        <span className="code-glyph">
-          {course.skills[0] === "Python"
-            ? "Py"
-            : course.skills[0] === "SQL"
-              ? "SQL"
-              : course.skills[0] === "GATE CS"
-                ? "∑"
-                : course.skills[0] === "Machine learning"
-                  ? "AI"
-                  : "</>"}
-        </span>
-        <span className="course-orbit" />
+        <Image
+          src={`/images/pixel/course-${courseArtwork(course)}.svg`}
+          alt=""
+          width={800}
+          height={450}
+          loading="eager"
+          className="course-cover"
+        />
         <Badge>{course.curriculumState === "PARTIAL" ? "IN DEVELOPMENT" : "FOUNDATIONS"}</Badge>
       </div>
       <div className="course-body">
@@ -168,4 +170,14 @@ export function CourseCard({
       </div>
     </Link>
   );
+}
+
+function courseArtwork(course: { title: string; skills: string[] }) {
+  const topic = `${course.title} ${course.skills.join(" ")}`.toLowerCase();
+  if (/python/.test(topic)) return "python";
+  if (/machine|deep learning|artificial|neural|\bai\b/.test(topic)) return "ai";
+  if (/sql|data|database/.test(topic)) return "data";
+  if (/algorithm|structures|gate|discrete|math/.test(topic)) return "algorithms";
+  if (/operating|network|computer architecture|system/.test(topic)) return "systems";
+  return "web";
 }

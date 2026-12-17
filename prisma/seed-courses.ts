@@ -5,6 +5,8 @@ import { moduleQuality } from "../server/course-quality";
 import { flagshipRoadmaps, catalogPlan } from "./curriculum/roadmaps";
 import { pythonExercises, javaExercises, pythonQuiz, javaQuiz } from "./curriculum/activities";
 import { slugify } from "../lib/utils";
+import { seedDsaModule } from "./curriculum/dsa/seed";
+import { seedPythonControlFlowModule } from "./curriculum/python/control-flow/seed";
 
 // Additive, versioned batches. Existing lesson bodies, submissions and certificates are never replaced.
 try {
@@ -370,6 +372,14 @@ try {
         " quiz questions, 1 project; quality checks passed.",
     );
   }
+  const pythonFlow = await seedPythonControlFlowModule();
+  console.log(
+    `${pythonFlow.moduleId}: ${pythonFlow.created ? "installed" : "already installed; preserved"}; 4 articles, 12 required exercises, 12-question quiz, 1 reviewed project.`,
+  );
+  const dsa = await seedDsaModule();
+  console.log(
+    `${dsa.moduleId}: ${dsa.created ? "installed" : "already installed; preserved"}; 4 articles, 8 exercises, 2 quizzes, 1 reviewed project.`,
+  );
 } finally {
   await db.$disconnect();
 }

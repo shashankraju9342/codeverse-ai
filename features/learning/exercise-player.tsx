@@ -87,8 +87,8 @@ export function ExercisePlayer({ exercise: e }: { exercise: PublicExercise }) {
         ))}
       </details>
       <p className="tiny muted">
-        Code execution is unavailable: no isolated runner is configured. Response checks compare the
-        requested answer; code submissions require human review.
+        Response checks compare the requested answer; code submissions require human review. Use the
+        coding workspace for available practice runtimes. Practice output does not award a grade.
       </p>
       <div className="row wrap">
         <Link className="button secondary" href={`/practice?exercise=${encodeURIComponent(e.id)}`}>

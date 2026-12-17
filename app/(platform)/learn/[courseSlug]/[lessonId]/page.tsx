@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CheckCircle2, Circle } from "lucide-react";
+import { CheckCircle2, Circle, Code2, ListChecks, PlayCircle } from "lucide-react";
 import { db } from "@/server/db";
 import { pageUser } from "@/server/session";
 import { Card, Progress, Badge } from "@/components/ui";
@@ -9,6 +9,13 @@ import { ActionButton } from "@/components/action-button";
 import { QuizPlayer, LessonNotes } from "@/features/learning/lesson-tools";
 import { ExercisePlayer, LessonVisit } from "@/features/learning/exercise-player";
 import { courseRequirements } from "@/server/course-progress";
+import { InteractivePlayer } from "@/features/learning/interactive-player";
+import { interactiveState } from "@/server/interactive-learning";
+import { interactiveSchema } from "@/lib/interactive/schema";
+import { canManage } from "@/lib/learning";
+import { lessonVideoState } from "@/server/video-learning";
+import { formatVideoTime } from "@/lib/video/progress";
+import { VideoLesson } from "@/features/learning/video-lesson";
 export default async function LessonPage({
   params,
 }: {
@@ -41,6 +48,27 @@ export default async function LessonPage({
               },
               progress: { where: { userId: user.id } },
               notes: { where: { userId: user.id } },
+              video: {
+                include: {
+                  videoAsset: { select: { durationSeconds: true } },
+                  progress: {
+                    where: { userId: user.id },
+                    select: { percent: true, completedAt: true, positionSeconds: true },
+                  },
+                  checkpoints: {
+                    where: { archived: false },
+                    select: {
+                      id: true,
+                      required: true,
+                      attempts: {
+                        where: { userId: user.id, correct: true },
+                        select: { id: true },
+                        take: 1,
+                      },
+                    },
+                  },
+                },
+              },
               quiz: {
                 include: {
                   questions: {
@@ -73,6 +101,45 @@ export default async function LessonPage({
   const requirements = await courseRequirements(user.id, course.id);
   const currentModule = course.modules.find((m) => m.id === lesson.moduleId)!;
   const resources = lesson.resources as { title: string; url: string }[];
+  const videoState = await lessonVideoState(user.id, lessonId);
+  const videoExercises = lesson.exercises
+    .filter((exercise) => exercise.evaluationMode !== "INTERACTIVE")
+    .map((exercise) => ({
+      id: exercise.id,
+      title: exercise.title,
+      language: exercise.language,
+      statement: exercise.statement,
+      starterCode: exercise.starterCode,
+      evaluationMode: exercise.evaluationMode,
+      lessonId: exercise.lessonId,
+      submissions: exercise.submissions.map((submission) => ({
+        source: submission.source,
+        answer: submission.answer,
+        status: submission.status,
+        feedback: submission.feedback,
+      })),
+    }));
+  const enrollment = course.enrollments[0];
+  const unfinished = lessons.filter((item) => !item.progress.length && item.id !== lessonId);
+  const lastLesson = enrollment?.lastLessonId
+    ? unfinished.find((item) => item.id === enrollment.lastLessonId)
+    : null;
+  const inProgressLesson = unfinished
+    .filter((item) => {
+      const video = item.video?.progress[0];
+      return (video?.percent ?? 0) > 0 && !video?.completedAt;
+    })
+    .sort(
+      (a, b) =>
+        (b.video?.progress[0]?.percent ?? 0) - (a.video?.progress[0]?.percent ?? 0),
+    )[0];
+  const resumeLesson = lastLesson ?? inProgressLesson ?? null;
+  const interactiveDefinition = lesson.interactive ? interactiveSchema.parse(lesson.interactive) : null;
+  const interactive =
+    interactiveDefinition &&
+    (interactiveDefinition.status === "PUBLISHED" || canManage(user.role))
+      ? await interactiveState(user.id, lesson.id)
+      : null;
   return (
     <>
       <LessonVisit lessonId={lessonId} />
@@ -107,28 +174,90 @@ export default async function LessonPage({
       <div className="lesson-layout">
         <Card className="curriculum">
           <h3>Your course map</h3>
+          {resumeLesson && resumeLesson.id !== lessonId && (
+            <Link
+              className="button secondary small"
+              href={`/learn/${courseSlug}/${resumeLesson.id}`}
+              style={{ margin: "0 10px 12px" }}
+            >
+              <PlayCircle size={15} /> Resume: {resumeLesson.title}
+            </Link>
+          )}
           <nav aria-label="Course curriculum">
-            {lessons.map((l, i) => (
-              <Link
-                key={l.id}
-                className={`lesson-link ${l.id === lessonId ? "active" : ""}`}
-                href={`/learn/${courseSlug}/${l.id}`}
-              >
-                {l.progress.length ? <CheckCircle2 className="green" /> : <Circle />}
-                <span>
-                  {i + 1}. {l.title}
-                </span>
-              </Link>
-            ))}
+            {course.modules.map((module) => {
+              const moduleDone = module.lessons.filter((item) => item.progress.length).length;
+              return (
+                <div className="curriculum-module" key={module.id}>
+                  <div className="curriculum-module-title">
+                    <span>{module.title}</span>
+                    <span>
+                      {moduleDone}/{module.lessons.length}
+                    </span>
+                  </div>
+                  {module.lessons.map((l) => {
+                    const position = lessons.indexOf(l) + 1;
+                    const videoProgress = l.video?.progress[0];
+                    const videoPercent = videoProgress?.percent ?? 0;
+                    const exerciseCount = l.exercises.filter(
+                      (exercise) => exercise.evaluationMode !== "INTERACTIVE",
+                    ).length;
+                    return (
+                      <Link
+                        key={l.id}
+                        className={`lesson-link ${l.id === lessonId ? "active" : ""}`}
+                        href={`/learn/${courseSlug}/${l.id}`}
+                        aria-current={l.id === lessonId ? "page" : undefined}
+                      >
+                        {l.progress.length ? (
+                          <CheckCircle2 className="green" aria-label="Completed" />
+                        ) : videoPercent > 0 && !videoProgress?.completedAt ? (
+                          <PlayCircle aria-label="Video in progress" />
+                        ) : (
+                          <Circle aria-label="Not started" />
+                        )}
+                        <span>
+                          {position}. {l.title}
+                          {l.video ? (
+                            <span className="lesson-meta">
+                              {l.video.videoAsset.durationSeconds
+                                ? formatVideoTime(l.video.videoAsset.durationSeconds)
+                                : "Video"}
+                              {videoPercent > 0 && !l.progress.length
+                                ? ` · ${videoPercent}%`
+                                : ""}
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="lesson-icons">
+                          {l.quiz && <ListChecks size={13} aria-label="Includes a quiz" />}
+                          {exerciseCount > 0 && (
+                            <Code2 size={13} aria-label={`${exerciseCount} coding exercises`} />
+                          )}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              );
+            })}
           </nav>
         </Card>
-        <div className="stack">
+        <div className="stack" style={{ minWidth: 0, gridTemplateColumns: "minmax(0, 1fr)" }}>
           <Card className="lesson-content">
             <div className="row" style={{ marginBottom: 20 }}>
               <Badge tone="violet">{lesson.type}</Badge>
               <span className="tiny muted">{lesson.durationMinutes} minute lesson</span>
             </div>
             <h1>{lesson.title}</h1>
+            {videoState.video && (
+              <VideoLesson
+                lessonId={lesson.id}
+                initial={videoState}
+                lessonCompleted={Boolean(lesson.progress.length)}
+                showCompletion={!lesson.quiz}
+                exercises={videoExercises}
+              />
+            )}
             {currentModule.objectives.length > 0 && (
               <details>
                 <summary>Module objectives and prerequisites</summary>
@@ -156,9 +285,10 @@ export default async function LessonPage({
                 </ul>
               </section>
             )}
+            {interactive && <InteractivePlayer key={`${lesson.id}-${interactive.lesson.version}`} lessonId={lesson.id} initial={interactive} />}
             <Prose content={lesson.content} />
             {lesson.quiz && <QuizPlayer key={lesson.quiz.id} quiz={lesson.quiz} />}
-            {lesson.exercises.map((e) => (
+            {lesson.exercises.filter(e => e.evaluationMode !== "INTERACTIVE").map((e) => (
               <ExercisePlayer
                 key={e.id}
                 exercise={{
@@ -222,7 +352,7 @@ export default async function LessonPage({
               ) : (
                 <span />
               )}
-              {!lesson.quiz && (
+              {!lesson.quiz && !videoState.video && (
                 <ActionButton action="complete-lesson" body={{ lessonId }}>
                   {lesson.progress.length ? "Completed · review again" : "Mark complete · 25 XP"}
                 </ActionButton>

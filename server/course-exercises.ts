@@ -31,6 +31,7 @@ export async function submitExercise(
       "Enroll first",
       403,
     );
+    assert(exercise.evaluationMode !== "INTERACTIVE", "Use the interactive assessment endpoint.", 403);
     const previous = await tx.exerciseSubmission.findUnique({
       where: { userId_requestId: { userId, requestId } },
     });
@@ -106,5 +107,6 @@ export async function exerciseSolution(userId: string, exerciseId: string) {
     "Pass this exercise before opening its reference solution.",
     403,
   );
+  assert(exercise.evaluationMode !== "INTERACTIVE", "Interactive solutions are not disclosed.", 403);
   return { explanation: exercise.explanation, referenceSolution: exercise.referenceSolution };
 }

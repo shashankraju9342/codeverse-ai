@@ -18,6 +18,7 @@ export default defineConfig([
   globalIgnores([
     ".next/**",
     ".next-staging/**",
+    ".next-course-test/**",
     "generated/**",
     "public/ide-assets/**",
     "public/landing-pages/secret-pathways-assets/three.min.js",

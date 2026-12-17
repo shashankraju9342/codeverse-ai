@@ -4,10 +4,56 @@ import { moduleQuality } from "../server/course-quality";
 try {
   const courses = await db.course.findMany({
     orderBy: { slug: "asc" },
-    select: { slug: true, published: true, curriculumState: true },
+    select: {
+      id: true,
+      slug: true,
+      published: true,
+      curriculumState: true,
+      curriculumVersion: true,
+      requirements: true,
+      _count: { select: { enrollments: true, certificates: true } },
+      modules: {
+        orderBy: { position: "asc" },
+        select: {
+          id: true,
+          title: true,
+          position: true,
+          status: true,
+          stage: true,
+          prerequisites: true,
+          projects: { select: { id: true, slug: true } },
+          lessons: {
+            orderBy: { position: "asc" },
+            select: {
+              id: true,
+              title: true,
+              position: true,
+              status: true,
+              type: true,
+              _count: { select: { progress: true } },
+              quiz: {
+                select: {
+                  id: true,
+                  passPercent: true,
+                  _count: { select: { questions: true, attempts: true } },
+                },
+              },
+              exercises: { select: { id: true, kind: true, evaluationMode: true, required: true } },
+            },
+          },
+        },
+      },
+    },
   });
   const modules = await Promise.all(
-    ["python-values", "java-values"].map((id) => moduleQuality(id)),
+    (
+      await db.module.findMany({
+        where: {
+          id: { in: ["python-values", "python-control-flow", "java-values", "dsa-array-search"] },
+        },
+        select: { id: true },
+      })
+    ).map(({ id }) => moduleQuality(id)),
   );
   if (modules.some((m) => m.issues.length))
     throw new Error("Published batch failed structural quality checks.");
@@ -27,10 +73,16 @@ try {
         completeBeginnerToAdvancedCourses: courses.filter((c) => c.curriculumState === "COMPLETE")
           .length,
         substantiveNewArticles: lessons.filter(
-          (l) => ["python-values", "java-values"].includes(l.moduleId) && l.type === "ARTICLE",
+          (l) =>
+            ["python-values", "python-control-flow", "java-values", "dsa-array-search"].includes(
+              l.moduleId,
+            ) && l.type === "ARTICLE",
         ).length,
         legacyIntroductoryArticles: lessons.filter(
-          (l) => !["python-values", "java-values"].includes(l.moduleId) && l.type === "ARTICLE",
+          (l) =>
+            !["python-values", "python-control-flow", "java-values", "dsa-array-search"].includes(
+              l.moduleId,
+            ) && l.type === "ARTICLE",
         ).length,
         emptyOrPlaceholderLessonBodies: lessons.filter((l) => l.content.trim().length < 20).length,
         quizzes: await db.quiz.count(),

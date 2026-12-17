@@ -376,7 +376,7 @@ export function ExamPlayer({
             })}
           </div>
           <p className="tiny muted" style={{ marginTop: 15 }}>
-            Gray: not visited · Amber: visited, unanswered · Green: answered · Flag/purple outline:
+            Gray: not visited · Amber: visited, unanswered · Green: answered · Flag/yellow outline:
             review · White outline: current
           </p>
           {draft.review.includes(q.id) && (

@@ -4,6 +4,8 @@ import { transaction, grantXP, award, type Tx } from "./transactions";
 import { XP } from "@/lib/learning";
 import { courseRequirements } from "./course-progress";
 import { evaluateQuestion, type CourseAnswer } from "@/lib/course-assessment";
+import { assertInteractiveMastery } from "./interactive-learning";
+import { assertVideoRequirements } from "./video-learning";
 export async function enroll(userId: string, courseId: string) {
   const course = await db.course.findFirst({ where: { id: courseId, published: true } });
   assert(course, "Course not found", 404);
@@ -33,6 +35,8 @@ async function finishLesson(tx: Tx, userId: string, lessonId: string) {
     "Enroll in this course first.",
     403,
   );
+  await assertInteractiveMastery(tx, userId, lessonId, lesson.interactive);
+  await assertVideoRequirements(tx, userId, lessonId);
   const required = await tx.courseExercise.findMany({
     where: { lessonId, required: true },
     include: { submissions: { where: { userId, status: "PASSED" } } },

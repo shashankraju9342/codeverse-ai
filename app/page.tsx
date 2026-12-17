@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { BrainCircuit, Check, Layers } from "lucide-react";
 import { db } from "@/server/db";
-import { Footer, GateDisclaimer } from "@/components/public-shell";
+import { PublicHeader, Footer, GateDisclaimer } from "@/components/public-shell";
 import { CourseCard } from "@/components/ui";
-import SculptureHero from "@/components/ui/liquid-sculpture-hero";
+import Image from "next/image";
 export const dynamic = "force-dynamic";
 export default async function Home() {
   const [courses, lessons, questions, projects, categories] = await Promise.all([
@@ -19,37 +19,39 @@ export default async function Home() {
   ]);
   return (
     <>
+      <PublicHeader />
       <main id="main">
-        <SculptureHero
-          brand="codeverse AI"
-          navLinks={[
-            { label: "Courses", href: "/courses" },
-            { label: "Learning paths", href: "/learning-paths" },
-            { label: "GATE prep", href: "/gate" },
-            { label: "Projects", href: "/projects" },
-            { label: "Sign in", href: "/sign-in", keepVisible: true },
-          ]}
-          navCta={{ label: "Start learning", mobileLabel: "Join free", href: "/sign-up" }}
-          eyebrow="Code. Create. Become."
-          headline={"Small steps.\nInfinite possibilities."}
-          headlineAccent="possibilities."
-          body="Build real skills in coding, AI and computer science. Learn the foundations, practice for GATE CS, and turn your curiosity into projects you can share."
-          primaryCta={{ label: "Start learning free", href: "/sign-up" }}
-          secondaryCta={{ label: "Explore courses", href: "/courses" }}
-          imageAlt="Interwoven metallic threads forming a connected sculpture, a visual expression of the Codeverse learning universe"
-          backdropText="codeverse"
-          theme="dark"
-          syncPageTheme
-          background="#F4F5FA"
-          darkBackground="#090B12"
-          headingFont="Arial, Helvetica, sans-serif"
-          accentFont="Georgia, 'Times New Roman', serif"
-          bodyFont="Arial, Helvetica, sans-serif"
-          loadFonts={false}
-          particleDensity={0.8}
-          height="100svh"
-          showCredit={false}
-        />
+        <section className="arcade-hero" aria-labelledby="home-title">
+          <Image
+            src="/images/pixel/code-observatory.svg"
+            alt=""
+            fill
+            priority
+            className="arcade-hero-art"
+          />
+          <div className="arcade-hero-shade" />
+          <div className="arcade-hero-copy">
+            <div className="hero-kicker">Code. Create. Become.</div>
+            <h1 id="home-title">
+              Small steps.
+              <br />
+              <span>Infinite possibilities.</span>
+            </h1>
+            <h2>Learn. Practice. Build your next adventure.</h2>
+            <p>
+              Build real skills in coding, AI and computer science. Learn the foundations, practice
+              for GATE CS, and turn your curiosity into projects you can share.
+            </p>
+            <div className="hero-actions">
+              <Link className="button primary hero-start" href="/sign-up">
+                Start learning free <span aria-hidden="true">→</span>
+              </Link>
+              <Link className="button secondary" href="/courses">
+                Explore courses
+              </Link>
+            </div>
+          </div>
+        </section>
         <div className="public-main">
           <section className="metrics-strip" aria-label="Available learning content">
             {[

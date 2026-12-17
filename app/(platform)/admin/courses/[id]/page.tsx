@@ -8,6 +8,8 @@ import Link from "next/link";
 import { ActionButton } from "@/components/action-button";
 import { moduleQuality } from "@/server/course-quality";
 import { TypedQuizEditor } from "@/features/admin/learning-review";
+import { VideoEditor } from "@/features/admin/video-editor";
+import { fullVideoForAdmin } from "@/server/video-learning";
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   await adminPageUser();
   const { id } = await params;
@@ -20,7 +22,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           include: {
             lessons: {
               orderBy: { position: "asc" },
-              include: { quiz: { include: { questions: { orderBy: { position: "asc" } } } } },
+              include: {
+                quiz: { include: { questions: { orderBy: { position: "asc" } } } },
+                exercises: {
+                  orderBy: { position: "asc" },
+                  select: { id: true, title: true, evaluationMode: true },
+                },
+              },
             },
           },
         },
@@ -30,6 +38,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   ]);
   if (!course) notFound();
   const checks = await Promise.all(course.modules.map((m) => moduleQuality(m.id)));
+  const videos = new Map(
+    await Promise.all(
+      course.modules
+        .flatMap((module) => module.lessons)
+        .map(async (lesson) => [lesson.id, await fullVideoForAdmin(lesson.id)] as const),
+    ),
+  );
   return (
     <>
       <Heading
@@ -100,6 +115,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   ) : (
                     <QuizEditor lessonId={l.id} initial={l.quiz} />
                   )}
+                  <VideoEditor
+                    lessonId={l.id}
+                    lessonTitle={l.title}
+                    initial={videos.get(l.id) ?? null}
+                    exercises={l.exercises}
+                  />
                 </details>
               ))}
               <details>

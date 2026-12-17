@@ -32,7 +32,7 @@ export default async function CourseDetail({ params }: { params: Promise<{ slug:
             lessons: {
               where: { status: "PUBLISHED" },
               orderBy: { position: "asc" },
-              include: { _count: { select: { exercises: true } } },
+              include: { _count: { select: { exercises: { where: { evaluationMode: { not: "INTERACTIVE" } } } } } },
             },
           },
         },
@@ -134,6 +134,11 @@ export default async function CourseDetail({ params }: { params: Promise<{ slug:
         {requirements && (
           <Card>
             <h2>Your learning progress</h2>
+            <p className="tiny muted">
+              Progress counts the currently published requirements. New modules can lower this
+              percentage while your completed lessons, submissions and earlier certificates remain
+              saved. Certificates retain the curriculum version for which they were issued.
+            </p>
             <p>
               {requirements.percent}% of published requirements · {requirements.completedModules}/
               {requirements.modules.length} modules completed

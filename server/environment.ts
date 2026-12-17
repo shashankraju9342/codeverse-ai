@@ -49,6 +49,42 @@ export function validateEnvironment(env: Record<string, string | undefined>) {
     )
       throw new Error("Remote PostgreSQL requires verified TLS.");
   }
+  const mediaAllowlist = (env.VIDEO_HOST_ALLOWLIST ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  for (const value of mediaAllowlist) {
+    let origin: URL;
+    try {
+      origin = new URL(value);
+    } catch {
+      throw new Error("VIDEO_HOST_ALLOWLIST entries must be absolute media origins.");
+    }
+    if (!["https:", "http:"].includes(origin.protocol) || origin.pathname !== "/")
+      throw new Error("VIDEO_HOST_ALLOWLIST entries must be exact media origins without paths.");
+    if (origin.username || origin.password)
+      throw new Error("VIDEO_HOST_ALLOWLIST entries must not contain credentials.");
+    if (environment !== "development" && origin.protocol !== "https:")
+      throw new Error("Hosted environments require HTTPS video media origins.");
+  }
+  if (env.VIDEO_DEFAULT_COMPLETION_PERCENT) {
+    const threshold = Number(env.VIDEO_DEFAULT_COMPLETION_PERCENT);
+    if (!Number.isInteger(threshold) || threshold < 1 || threshold > 100)
+      throw new Error("VIDEO_DEFAULT_COMPLETION_PERCENT must be a whole number from 1 to 100.");
+  }
+  const cloudflare = [
+    env.CLOUDFLARE_STREAM_CUSTOMER_CODE,
+    env.CLOUDFLARE_STREAM_SIGNING_KEY_ID,
+    env.CLOUDFLARE_STREAM_SIGNING_PRIVATE_KEY,
+  ].map((value) => value?.trim() ?? "");
+  if (cloudflare.some(Boolean) && !cloudflare.every(Boolean))
+    throw new Error(
+      "Cloudflare Stream requires the customer code, signing key ID and signing private key together.",
+    );
+  if (cloudflare[0] && !/^[a-z0-9-]+$/i.test(cloudflare[0]))
+    throw new Error("CLOUDFLARE_STREAM_CUSTOMER_CODE is invalid.");
+  if (cloudflare[2] && !cloudflare[2].includes("PRIVATE KEY"))
+    throw new Error("CLOUDFLARE_STREAM_SIGNING_PRIVATE_KEY must be a PEM RSA private key.");
   if (env.MIGRATION_DATABASE_URL) {
     let migration: URL;
     try {

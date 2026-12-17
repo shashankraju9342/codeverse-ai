@@ -7,7 +7,7 @@ export async function moduleQuality(moduleId: string, client: Tx = db) {
     include: {
       projects: true,
       lessons: {
-        include: { exercises: true, quiz: { include: { questions: true } } },
+        include: { exercises: { where: { evaluationMode: { not: "INTERACTIVE" } } }, quiz: { include: { questions: true } } },
         orderBy: { position: "asc" },
       },
     },

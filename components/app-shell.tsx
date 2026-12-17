@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
@@ -20,7 +20,6 @@ import {
   Bell,
   Sun,
   Moon,
-  Flame,
   Menu,
   X,
   LogOut,
@@ -29,7 +28,7 @@ import {
 import { Brand } from "./brand";
 import { authClient } from "@/lib/auth-client";
 const links = [
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/my-learning", label: "My learning", icon: BookOpen },
   { href: "/courses", label: "Explore courses", icon: Library },
   { href: "/learning-paths", label: "Learning paths", icon: Route },
@@ -42,6 +41,10 @@ const links = [
   { href: "/ai-tutor", label: "AI tutor", icon: MessageSquare },
   { href: "/notebooks", label: "AI Study Notebook", icon: BookOpen },
 ];
+function NavPending() {
+  const { pending } = useLinkStatus();
+  return <span className="nav-pending" data-pending={pending || undefined} aria-hidden="true" />;
+}
 export function AppShell({
   children,
   user,
@@ -59,14 +62,28 @@ export function AppShell({
   const [light, setLight] = useState(false);
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        document
+          .querySelectorAll(".nav-dropdown[open]")
+          .forEach((menu) => menu.removeAttribute("open"));
+      }
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
         setSearchOpen((v) => !v);
       }
     };
+    const dismissMenus = (event: MouseEvent) => {
+      document.querySelectorAll(".nav-dropdown[open]").forEach((menu) => {
+        if (!menu.contains(event.target as Node)) menu.removeAttribute("open");
+      });
+    };
     window.addEventListener("keydown", listener);
-    return () => window.removeEventListener("keydown", listener);
+    window.addEventListener("click", dismissMenus);
+    return () => {
+      window.removeEventListener("keydown", listener);
+      window.removeEventListener("click", dismissMenus);
+    };
   }, []);
   const toggleTheme = () => {
     const next = document.documentElement.dataset.theme !== "light";
@@ -76,13 +93,136 @@ export function AppShell({
   };
   return (
     <div className="app-shell">
+      <header className="game-header platform-header">
+        <div className="row header-brand-group">
+          <button
+            className="icon-button mobile-menu"
+            aria-label="Open navigation"
+            onClick={() => setOpen(true)}
+          >
+            <Menu size={20} />
+          </button>
+          <Brand />
+        </div>
+        <nav className="game-nav" aria-label="Main navigation">
+          <details className="nav-dropdown">
+            <summary>
+              Courses <span aria-hidden="true">⌄</span>
+            </summary>
+            <div
+              className="nav-dropdown-panel"
+              onClick={(event) => event.currentTarget.closest("details")?.removeAttribute("open")}
+            >
+              <Link href="/courses">Explore courses</Link>
+              <Link href="/my-learning">My learning</Link>
+              <Link href="/learning-paths">Learning paths</Link>
+              <Link href="/courses/roadmap">Course roadmap</Link>
+            </div>
+          </details>
+          <Link href="/projects" aria-current={path.startsWith("/projects") ? "page" : undefined}>
+            Projects
+          </Link>
+          <details className="nav-dropdown">
+            <summary>
+              Workspace <span aria-hidden="true">⌄</span>
+            </summary>
+            <div
+              className="nav-dropdown-panel"
+              onClick={(event) => event.currentTarget.closest("details")?.removeAttribute("open")}
+            >
+              {links
+                .filter(
+                  (link) =>
+                    ![
+                      "/dashboard",
+                      "/courses",
+                      "/my-learning",
+                      "/learning-paths",
+                      "/projects",
+                    ].includes(link.href),
+                )
+                .map((link) => (
+                  <Link key={link.href} href={link.href}>
+                    {link.label}
+                  </Link>
+                ))}
+              <Link href="/settings">Profile & settings</Link>
+              {user && ["ADMIN", "SUPER_ADMIN"].includes(user.role) && (
+                <Link href="/admin">Admin console</Link>
+              )}
+            </div>
+          </details>
+          <Link href="/pricing">Pricing</Link>
+          <Link href="/contact">Contact Us</Link>
+        </nav>
+        <div className="header-actions">
+          <button
+            className="icon-button"
+            aria-label="Search courses, topics, and more"
+            onClick={() => setSearchOpen(true)}
+          >
+            <Search size={18} />
+          </button>
+          <button
+            className="icon-button theme-toggle"
+            onClick={toggleTheme}
+            aria-label="Toggle color theme"
+          >
+            {light ? <Moon size={18} /> : <Sun size={18} />}
+          </button>
+          {user ? (
+            <>
+              <Link className="button primary header-dashboard" href="/dashboard">
+                Dashboard
+              </Link>
+              <details className="nav-dropdown profile-dropdown">
+                <summary aria-label="Account menu">
+                  <span className="avatar">{user.name.slice(0, 2).toUpperCase()}</span>
+                </summary>
+                <div className="nav-dropdown-panel">
+                  <strong className="account-menu-name">{user.name}</strong>
+                  <Link href="/settings">Profile & settings</Link>
+                  <Link href="/notifications">
+                    Notifications <Bell size={14} />
+                  </Link>
+                  <Link href="/achievements">Achievements</Link>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await authClient.signOut();
+                      router.push("/sign-in");
+                      router.refresh();
+                    }}
+                  >
+                    Sign out <LogOut size={14} />
+                  </button>
+                </div>
+              </details>
+            </>
+          ) : (
+            <Link className="button primary" href="/sign-in">
+              Sign in
+            </Link>
+          )}
+        </div>
+      </header>
+
       <button
         className={`mobile-overlay ${open ? "open" : ""}`}
         aria-label="Close navigation"
         onClick={() => setOpen(false)}
       />
-      <aside className={`sidebar ${open ? "open" : ""}`}>
-        <Brand />
+      <aside className={`sidebar ${open ? "open" : ""}`} aria-label="All workspace destinations">
+        <div className="row between">
+          <Brand />
+          <button
+            className="icon-button"
+            aria-label="Close navigation menu"
+            onClick={() => setOpen(false)}
+          >
+            <X size={18} />
+          </button>
+        </div>
         <div className="nav-label">Your workspace</div>
         <nav aria-label="Learning navigation">
           {links.map(({ href, label, icon: Icon }) => (
@@ -94,6 +234,7 @@ export function AppShell({
             >
               <Icon />
               {label}
+              <NavPending />
               {href === "/gate" && <span className="nav-count">CS</span>}
             </Link>
           ))}
@@ -117,6 +258,14 @@ export function AppShell({
             <Settings />
             Settings
           </Link>
+          <button
+            className="nav-item"
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Toggle color theme"
+          >
+            {light ? <Moon size={18} /> : <Sun size={18} />} Color theme
+          </button>
           {user && (user.role === "ADMIN" || user.role === "SUPER_ADMIN") && (
             <Link className="nav-item" href="/admin" onClick={() => setOpen(false)}>
               <Shield />
@@ -146,41 +295,6 @@ export function AppShell({
         </div>
       </aside>
       <div className="workspace">
-        <header className="topbar">
-          <div className="row">
-            <button
-              className="icon-button mobile-menu"
-              aria-label="Open navigation"
-              onClick={() => setOpen(true)}
-            >
-              <Menu size={19} />
-            </button>
-            <button className="search-trigger" onClick={() => setSearchOpen(true)}>
-              <Search size={17} />
-              Search courses, topics, and more…<kbd>⌘ K</kbd>
-            </button>
-          </div>
-          <div className="topbar-actions">
-            {user ? (
-              <>
-                <span className="streak-chip">
-                  <Flame size={16} />
-                  {user.streak} day streak
-                </span>
-                <Link className="icon-button" href="/notifications" aria-label="Notifications">
-                  <Bell size={17} />
-                </Link>
-              </>
-            ) : (
-              <Link className="button primary small" href="/sign-in">
-                Sign in
-              </Link>
-            )}
-            <button className="icon-button" onClick={toggleTheme} aria-label="Toggle color theme">
-              {light ? <Moon size={17} /> : <Sun size={17} />}
-            </button>
-          </div>
-        </header>
         <main id="main" className="workspace-main">
           {children}
         </main>

@@ -46,7 +46,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
           {Object.entries(brief)
             .filter(([key]) => key !== "guide")
             .map(([key, value]) => (
-              <section key={key}>
+              <section key={key} style={{ overflowWrap: "anywhere" }}>
                 <h3>{key.replace(/([A-Z])/g, " $1")}</h3>
                 {Array.isArray(value) ? (
                   <ul>

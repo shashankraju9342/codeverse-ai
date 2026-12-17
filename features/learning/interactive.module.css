@@ -1,0 +1,158 @@
+.engine {
+  min-width: 0;
+  margin: 2rem 0;
+}
+.engine progress {
+  width: 100%;
+  accent-color: #67e8f9;
+}
+.block {
+  min-width: 0;
+  border: 1px solid var(--border, #555);
+  border-radius: 12px;
+  padding: clamp(12px, 3vw, 24px);
+  margin-block: 24px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+}
+.code {
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  background: #101012;
+  color: #f4f4f5;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.code span {
+  display: block;
+  white-space: pre-wrap;
+}
+.current {
+  background: #164e63;
+  color: #fff;
+  border-left: 3px solid #67e8f9;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.controls button {
+  min-height: 44px;
+}
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+}
+.option input {
+  flex: 0 0 auto;
+  width: auto;
+  margin-top: 5px;
+}
+.block textarea,
+.block select {
+  width: 100%;
+  max-width: 100%;
+}
+.block fieldset {
+  min-width: 0;
+}
+.block dt {
+  font-family: monospace;
+  font-weight: bold;
+}
+.block dd {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.reply {
+  white-space: pre-wrap;
+}
+.engine button:focus-visible,
+.engine input:focus-visible,
+.engine summary:focus-visible,
+.engine textarea:focus-visible,
+.engine select:focus-visible {
+  outline: 3px solid #22d3ee;
+  outline-offset: 3px;
+}
+.simStage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 240px;
+  padding: 16px;
+  background: #141417;
+  border-radius: 8px;
+  border: 1px solid var(--border, #444);
+}
+.stackFrame {
+  display: flex;
+  flex-direction: column-reverse;
+  width: min(280px, 100%);
+  gap: 6px;
+  border-bottom: 4px solid #67e8f9;
+  border-left: 2px solid #555;
+  border-right: 2px solid #555;
+  padding: 12px 10px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 0 0 8px 8px;
+}
+.stackSlot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #1f2937;
+  border: 1px solid #374151;
+  border-radius: 6px;
+  font-family: monospace;
+  font-weight: 600;
+  color: #f3f4f6;
+  transition: all 0.2s ease;
+}
+.stackSlotTop {
+  background: #0e7490;
+  border-color: #22d3ee;
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.25);
+}
+.stackEmptyNotice {
+  color: #9ca3af;
+  font-size: 13px;
+  font-style: italic;
+  text-align: center;
+  padding: 24px 0;
+}
+.simBadge {
+  font-size: 11px;
+  padding: 2px 6px;
+  background: #22d3ee;
+  color: #082f49;
+  border-radius: 4px;
+  font-weight: bold;
+}
+.simOperation {
+  font-family: monospace;
+  font-weight: bold;
+  font-size: 15px;
+  color: #22d3ee;
+  margin-bottom: 6px;
+}
+@media (max-width: 800px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .controls button {
+    flex: 1 1 140px;
+  }
+}

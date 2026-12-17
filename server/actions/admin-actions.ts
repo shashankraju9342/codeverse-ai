@@ -7,6 +7,13 @@ import { validateImport, importQuestions } from "@/server/imports";
 import { saveQuestion, saveQuiz } from "@/server/content";
 import { transaction, grantXP, award } from "@/server/transactions";
 import { awardCourseCompletion } from "@/server/learning";
+import { changeInteractiveStatus } from "@/server/interactive-quality";
+import {
+  removeLessonCheckpoint,
+  removeLessonVideo,
+  saveLessonCheckpoint,
+  saveLessonVideo,
+} from "@/server/video-content";
 
 const id = z.string().min(1).max(120);
 
@@ -20,6 +27,10 @@ export async function handleAdminAction(
   const userId = actionUser.id;
 
   switch (action) {
+    case "admin-interactive-status": {
+      const b = z.object({ lessonId: id, status: z.enum(["DRAFT", "REVIEW", "PUBLISHED"]) }).strict().parse(body);
+      return changeInteractiveStatus(userId, b.lessonId, b.status);
+    }
     case "admin-module-status": {
       const b = z
         .object({ id, status: z.enum(["DRAFT", "REVIEW", "PUBLISHED", "NEEDS_REVISION"]) })
@@ -37,6 +48,7 @@ export async function handleAdminAction(
           include: { exercise: { include: { lesson: { include: { module: true } } } } },
         });
         assert(s.status === "PENDING_REVIEW", "Only a pending submission can be reviewed.", 409);
+        assert(s.userId !== userId, "You cannot review your own submission.", 403);
         await tx.$queryRaw`SELECT id FROM "User" WHERE id=${s.userId} FOR UPDATE`;
         const updated = await tx.exerciseSubmission.update({
           where: { id: s.id },
@@ -201,6 +213,51 @@ export async function handleAdminAction(
       return db.module.create({ data: { ...b, status: "DRAFT" } });
     }
 
+    case "admin-video-save": {
+      const lessonId = z.object({ lessonId: id }).parse(body).lessonId;
+      const result = await saveLessonVideo(body);
+      await db.auditLog.create({
+        data: { userId, action: "SAVE_VIDEO", entity: "LessonVideo", entityId: lessonId },
+      });
+      return result;
+    }
+
+    case "admin-video-remove": {
+      const b = z.object({ lessonId: id }).strict().parse(body);
+      const result = await removeLessonVideo(b.lessonId);
+      await db.auditLog.create({
+        data: { userId, action: "REMOVE_VIDEO", entity: "LessonVideo", entityId: b.lessonId },
+      });
+      return result;
+    }
+
+    case "admin-video-checkpoint-save": {
+      const result = await saveLessonCheckpoint(body);
+      await db.auditLog.create({
+        data: {
+          userId,
+          action: "SAVE_VIDEO_CHECKPOINT",
+          entity: "LessonCheckpoint",
+          entityId: result.checkpointId,
+        },
+      });
+      return result;
+    }
+
+    case "admin-video-checkpoint-remove": {
+      const b = z.object({ lessonId: id, checkpointId: id }).strict().parse(body);
+      const result = await removeLessonCheckpoint(b.lessonId, b.checkpointId);
+      await db.auditLog.create({
+        data: {
+          userId,
+          action: "ARCHIVE_VIDEO_CHECKPOINT",
+          entity: "LessonCheckpoint",
+          entityId: b.checkpointId,
+        },
+      });
+      return result;
+    }
+
     case "admin-test": {
       const b = z
         .object({
@@ -284,6 +341,7 @@ export async function handleAdminAction(
           include: { project: { include: { module: true } } },
         });
         assert(s.submittedAt, "Project has not been submitted");
+        assert(s.userId !== userId, "You cannot review your own submission.", 403);
         if (s.project.module) {
           assert(
             b.feedback.trim().length >= 20,

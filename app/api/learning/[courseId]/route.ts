@@ -47,6 +47,7 @@ export async function GET(
                 objectives: true,
                 resources: true,
                 exercises: {
+                  where: { evaluationMode: { not: "INTERACTIVE" } },
                   orderBy: { position: "asc" },
                   select: {
                     id: true,

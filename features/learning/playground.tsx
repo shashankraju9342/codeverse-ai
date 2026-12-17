@@ -8,6 +8,7 @@ import { applyProposal } from "@/lib/ai-workspace";
 import {
   language,
   languageId,
+  languages,
   limits,
   starterFiles,
   webFiles,
@@ -33,7 +34,7 @@ type Exercise = {
   starterCode: string;
   evaluationMode: string;
   lessonId: string;
-  lesson: { module: { course: { slug: string } } };
+  lesson?: { module: { course: { slug: string } } };
   submissions: { source: string; answer: string; status: string; feedback: string }[];
 };
 export function Playground({
@@ -41,12 +42,19 @@ export function Playground({
   exercise,
   lessonStarter,
   authenticated = true,
+  embedded = false,
+  onSubmission,
 }: {
-  catalog: Catalog;
+  catalog?: Catalog;
   exercise?: Exercise;
   lessonStarter?: { language: string; code: string; title: string; web?: boolean };
   authenticated?: boolean;
+  embedded?: boolean;
+  onSubmission?: (result: { status: string; feedback: string }) => void;
 }) {
+  const catalogList: Catalog =
+    catalog ??
+    languages.map((entry) => ({ ...entry, courses: [], projects: [] }));
   const initialId = languageId(exercise?.language ?? lessonStarter?.language ?? "html") ?? "html";
   const [selected, setSelected] = useState(initialId);
   const initialWeb = ["html", "css"].includes(initialId) || Boolean(lessonStarter?.web);
@@ -114,7 +122,7 @@ export function Playground({
     setProjects(data);
   }, []);
   useEffect(() => {
-    if (!authenticated) return;
+    if (!authenticated || embedded) return;
     const controller = new AbortController();
     void fetch("/api/playground/projects", { signal: controller.signal })
       .then(async (response) => {
@@ -126,7 +134,7 @@ export function Playground({
         if (!controller.signal.aborted) setMessage(e.message);
       });
     return () => controller.abort();
-  }, [authenticated]);
+  }, [authenticated, embedded]);
   const confirmDiscard = () =>
     !dirty || window.confirm("Discard unsaved edits? Save or download them first if needed.");
   function changeLanguage(id: string) {
@@ -317,7 +325,7 @@ export function Playground({
     if (!exercise) return;
     setBusy(true);
     try {
-      const data = await api<{ feedback: string }>("exercise", {
+      const data = await api<{ status: string; feedback: string }>("exercise", {
         exerciseId: exercise.id,
         source: files[file],
         answer,
@@ -325,6 +333,7 @@ export function Playground({
         requestId: crypto.randomUUID(),
       });
       setMessage(data.feedback);
+      onSubmission?.(data);
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Submission failed.");
     } finally {
@@ -338,19 +347,21 @@ export function Playground({
       : file.endsWith(".js")
         ? "javascript"
         : selected;
-  const options = catalog.filter(
+  const options = catalogList.filter(
     (l) =>
       (future || l.courses.length || l.projects.length || ["c", "cpp"].includes(l.id)) &&
       `${l.name} ${l.category}`.toLowerCase().includes(filter.toLowerCase()),
   );
   return (
-    <div className="stack">
-      <div className="notice">
-        Course-first coding workspace. JavaScript practice and SQLite run locally in disposable
-        browser workers. Python, Java and backend languages run in isolated execution sandboxes.
-        Local runs never award course credit.
-      </div>
-      {!authenticated && (
+    <div className={embedded ? "stack playground-embedded" : "stack"}>
+      {!embedded && (
+        <div className="notice">
+          Course-first coding workspace. JavaScript practice and SQLite run locally in disposable
+          browser workers. Python, Java and backend languages run in isolated execution sandboxes.
+          Local runs never award course credit.
+        </div>
+      )}
+      {!embedded && !authenticated && (
         <p>
           <Link href="/sign-in">Sign in</Link> to save projects and submit course exercises. Local
           practice, copying and downloading are available now.
@@ -360,11 +371,14 @@ export function Playground({
         <section className="card">
           <h2>{exercise.title}</h2>
           <p>{exercise.statement}</p>
-          <Link href={`/learn/${exercise.lesson.module.course.slug}/${exercise.lessonId}`}>
-            Return to lesson
-          </Link>
+          {!embedded && exercise.lesson && (
+            <Link href={`/learn/${exercise.lesson.module.course.slug}/${exercise.lessonId}`}>
+              Return to lesson
+            </Link>
+          )}
         </section>
       )}
+      {!embedded && (
       <div className="ide-toolbar">
         <label>
           Find language
@@ -423,19 +437,28 @@ export function Playground({
           </select>
         </label>
       </div>
-      <label className="checkbox-label">
-        <input type="checkbox" checked={future} onChange={(e) => setFuture(e.target.checked)} />
-        Show future languages (plain-text editing; runners unavailable)
-      </label>
-      <p className="tiny muted">
-        {lang.version ?? "No runtime deployed"} ·{" "}
-        {catalog
-          .find((l) => l.id === selected)
-          ?.courses.map((c) => c.title)
-          .join(", ") || "Project, draft or future course language"}
-        {selected === "javascript" &&
-          " · Synchronous ECMAScript, console.log/error and readline(); no Node.js, DOM, timers or imports in console mode."}
-      </p>
+      )}
+      {!embedded && (
+        <>
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              checked={future}
+              onChange={(e) => setFuture(e.target.checked)}
+            />
+            Show future languages (plain-text editing; runners unavailable)
+          </label>
+          <p className="tiny muted">
+            {lang.version ?? "No runtime deployed"} ·{" "}
+            {catalogList
+              .find((l) => l.id === selected)
+              ?.courses.map((c) => c.title)
+              .join(", ") || "Project, draft or future course language"}
+            {selected === "javascript" &&
+              " · Synchronous ECMAScript, console.log/error and readline(); no Node.js, DOM, timers or imports in console mode."}
+          </p>
+        </>
+      )}
       {!supported && (
         <p className="notice">
           {lang.name} execution is unavailable until a dedicated isolated compiler service is
@@ -443,21 +466,23 @@ export function Playground({
           exercises for review.
         </p>
       )}
-      <div className="ide-layout">
+      <div className={embedded ? "stack" : "ide-layout"}>
         <section className="card stack">
-          <label>
-            Project name
-            <input
-              maxLength={80}
-              value={name}
-              disabled={busy}
-              onChange={(e) => {
-                setName(e.target.value);
-                setDirty(true);
-              }}
-            />
-          </label>
-          {selected === "javascript" && (
+          {!embedded && (
+            <label>
+              Project name
+              <input
+                maxLength={80}
+                value={name}
+                disabled={busy}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setDirty(true);
+                }}
+              />
+            </label>
+          )}
+          {!embedded && selected === "javascript" && (
             <Button
               variant="secondary"
               disabled={running || busy}
@@ -559,45 +584,47 @@ export function Playground({
               Clear output
             </Button>
           </div>
-          <div className="row wrap">
-            <Button disabled={busy || !authenticated} onClick={() => void save()}>
-              Save code
-            </Button>
-            <Button
-              disabled={busy || !authenticated}
-              variant="secondary"
-              onClick={() => void save(true)}
-            >
-              Save as copy
-            </Button>
-            <Button disabled={busy || !saved} variant="secondary" onClick={() => void remove()}>
-              Delete saved project
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() =>
-                void navigator.clipboard
-                  .writeText(files[file])
-                  .then(() => setMessage("Code copied."))
-                  .catch(() => setMessage("Copy unavailable; select the code and copy manually."))
-              }
-            >
-              Copy code
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                const url = URL.createObjectURL(new Blob([files[file]], { type: "text/plain" }));
-                const a = document.createElement("a");
-                a.href = url;
-                a.download = file;
-                a.click();
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
-              }}
-            >
-              Download source
-            </Button>
-          </div>
+          {!embedded && (
+            <div className="row wrap">
+              <Button disabled={busy || !authenticated} onClick={() => void save()}>
+                Save code
+              </Button>
+              <Button
+                disabled={busy || !authenticated}
+                variant="secondary"
+                onClick={() => void save(true)}
+              >
+                Save as copy
+              </Button>
+              <Button disabled={busy || !saved} variant="secondary" onClick={() => void remove()}>
+                Delete saved project
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  void navigator.clipboard
+                    .writeText(files[file])
+                    .then(() => setMessage("Code copied."))
+                    .catch(() => setMessage("Copy unavailable; select the code and copy manually."))
+                }
+              >
+                Copy code
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  const url = URL.createObjectURL(new Blob([files[file]], { type: "text/plain" }));
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = file;
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(url), 1000);
+                }}
+              >
+                Download source
+              </Button>
+            </div>
+          )}
           {exercise && (
             <div className="stack">
               {exercise.evaluationMode !== "REVIEW" && (
@@ -616,13 +643,15 @@ export function Playground({
                   : "Response checking uses the existing server-side answer rules, not browser execution results."}
               </p>
               <div className="row wrap">
-                <Button
-                  disabled={busy}
-                  variant="secondary"
-                  onClick={() => void submitExercise(false)}
-                >
-                  Save exercise draft
-                </Button>
+                {!embedded && (
+                  <Button
+                    disabled={busy}
+                    variant="secondary"
+                    onClick={() => void submitExercise(false)}
+                  >
+                    Save exercise draft
+                  </Button>
+                )}
                 <Button disabled={busy} onClick={() => void submitExercise(true)}>
                   {exercise.evaluationMode === "REVIEW" ? "Submit for review" : "Check response"}
                 </Button>
@@ -631,24 +660,26 @@ export function Playground({
           )}
         </section>
         <aside className="stack">
-          <AssistantPanel
-            key={saved?.id ?? selected}
-            files={files}
-            file={file}
-            language={selected}
-            selection={selection}
-            diagnostics={
-              result ? `${result.status}\n${result.stderr}\n${result.compilerErrors}` : ""
-            }
-            projectId={saved?.id}
-            authenticated={authenticated}
-            onApply={(proposal, undo) => {
-              setFiles(applyProposal(files, proposal, undo));
-              setDirty(true);
-              setPreview(null);
-              setResult(null);
-            }}
-          />
+          {!embedded && (
+            <AssistantPanel
+              key={saved?.id ?? selected}
+              files={files}
+              file={file}
+              language={selected}
+              selection={selection}
+              diagnostics={
+                result ? `${result.status}\n${result.stderr}\n${result.compilerErrors}` : ""
+              }
+              projectId={saved?.id}
+              authenticated={authenticated}
+              onApply={(proposal, undo) => {
+                setFiles(applyProposal(files, proposal, undo));
+                setDirty(true);
+                setPreview(null);
+                setResult(null);
+              }}
+            />
+          )}
           <section className="card">
             <h2>{webMode ? "Preview" : "Execution output"}</h2>
             {webMode ? (
@@ -716,7 +747,7 @@ export function Playground({
               </>
             )}
           </section>
-          {selected === "sql" && (
+          {!embedded && selected === "sql" && (
             <section className="card">
               <h3>Disposable SQLite schema</h3>
               <pre className="ide-output">
@@ -729,26 +760,30 @@ export function Playground({
               </p>
             </section>
           )}
-          <section className="card">
-            <h3>Recent saved projects</h3>
-            {!projects.length && <p>No saved projects yet.</p>}
-            {projects.map((p) => (
-              <p key={p.id}>
-                <button
-                  className="text-link"
-                  disabled={busy || Boolean(exercise)}
-                  onClick={() => open(p)}
-                >
-                  {p.name} · {language(p.languageId)?.name}
-                </button>
-              </p>
-            ))}
-          </section>
+          {!embedded && (
+            <section className="card">
+              <h3>Recent saved projects</h3>
+              {!projects.length && <p>No saved projects yet.</p>}
+              {projects.map((p) => (
+                <p key={p.id}>
+                  <button
+                    className="text-link"
+                    disabled={busy || Boolean(exercise)}
+                    onClick={() => open(p)}
+                  >
+                    {p.name} · {language(p.languageId)?.name}
+                  </button>
+                </p>
+              ))}
+            </section>
+          )}
         </aside>
       </div>
       <p role="status" className="notice">
         {message ||
-          "Save to your account to resume after logout or restart. Unsaved source stays in this tab only."}
+          (embedded
+            ? "Run your code, then submit the exercise response to unlock the linked checkpoint. Browser runs are not graded."
+            : "Save to your account to resume after logout or restart. Unsaved source stays in this tab only.")}
       </p>
     </div>
   );

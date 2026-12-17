@@ -21,6 +21,29 @@ export async function courseRequirements(userId: string, courseId: string, clien
                 where: { required: true },
                 include: { submissions: { where: { userId, status: "PASSED" } } },
               },
+              video: {
+                include: {
+                  videoAsset: {
+                    select: { title: true, provider: true, durationSeconds: true },
+                  },
+                  progress: {
+                    where: { userId },
+                    select: { percent: true, completedAt: true },
+                  },
+                  checkpoints: {
+                    where: { archived: false },
+                    select: {
+                      id: true,
+                      required: true,
+                      attempts: {
+                        where: { userId, correct: true },
+                        select: { id: true },
+                        take: 1,
+                      },
+                    },
+                  },
+                },
+              },
             },
           },
         },
@@ -36,6 +59,8 @@ export async function courseRequirements(userId: string, courseId: string, clien
     const exercises = m.lessons.flatMap((l) => l.exercises);
     const exercisesDone = exercises.filter((e) => e.submissions.length).length;
     const projectsDone = m.projects.filter((p) => p.submissions.length).length;
+    const videos = m.lessons.filter((l) => l.video).length;
+    const videosDone = m.lessons.filter((l) => l.video?.progress[0]?.completedAt).length;
     const total = m.lessons.length + exercises.length + m.projects.length;
     const done = lessonsDone + exercisesDone + projectsDone;
     return {
@@ -46,6 +71,8 @@ export async function courseRequirements(userId: string, courseId: string, clien
       lessonsDone,
       exercises: exercises.length,
       exercisesDone,
+      videos,
+      videosDone,
       projects: m.projects.length,
       projectsDone,
       completed: total > 0 && total === done,
@@ -83,7 +110,7 @@ export async function learningRecommendations(userId: string, courseId: string) 
     where: {
       userId,
       status: { in: ["FAILED", "PASSED", "REVISION"] },
-      exercise: { lesson: { module: { courseId, status: "PUBLISHED" }, status: "PUBLISHED" } },
+      exercise: { evaluationMode: { not: "INTERACTIVE" }, lesson: { module: { courseId, status: "PUBLISHED" }, status: "PUBLISHED" } },
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     include: { exercise: { include: { lesson: { select: { id: true, title: true } } } } },

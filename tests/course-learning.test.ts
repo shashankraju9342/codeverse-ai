@@ -126,10 +126,29 @@ it("requires assessed work and project approval, persists results, and withholds
       orderBy: { position: "asc" },
     });
     for (const l of lessons) {
-      for (const e of l.exercises.filter((e) => e.required))
-        expect(
-          (await submitExercise(user, e.id, "", e.acceptedAnswers[0], true, randomUUID())).status,
-        ).toBe("PASSED");
+      for (const e of l.exercises.filter((e) => e.required)) {
+        const submission = await submitExercise(
+          user,
+          e.id,
+          e.evaluationMode === "REVIEW" ? "# Synthetic assessed-work fixture" : "",
+          e.acceptedAnswers[0] ?? "",
+          true,
+          randomUUID(),
+        );
+        if (e.evaluationMode === "REVIEW") {
+          expect(submission.status).toBe("PENDING_REVIEW");
+          await expect(completeLesson(user, l.id)).rejects.toThrow("required exercises");
+          // Seed reviewed fixture state here; Python module tests exercise the actual review handler.
+          await db.exerciseSubmission.update({
+            where: { id: submission.id },
+            data: {
+              status: "PASSED",
+              reviewedAt: new Date(),
+              feedback: "Synthetic reviewer-approved fixture, not code execution.",
+            },
+          });
+        } else expect(submission.status).toBe("PASSED");
+      }
       if (l.quiz) {
         const answers = l.quiz.questions.map((q) =>
           q.kind === "MSQ"
@@ -145,25 +164,27 @@ it("requires assessed work and project approval, persists results, and withholds
     }
     const before = await courseRequirements(user, courseId);
     expect(before.percent).toBeLessThan(100);
-    const project = await db.project.findFirstOrThrow({ where: { module: { courseId } } });
-    await db.projectSubmission.create({
-      data: {
-        userId: user,
-        projectId: project.id,
-        milestones: [0, 1, 2, 3],
-        description: "Disposable rubric-tested project fixture.",
-        submittedAt: new Date(),
-      },
-    });
+    const projects = await db.project.findMany({ where: { module: { courseId } } });
+    for (const project of projects)
+      await db.projectSubmission.create({
+        data: {
+          userId: user,
+          projectId: project.id,
+          milestones: [0, 1, 2, 3],
+          description: "Disposable rubric-tested project fixture.",
+          submittedAt: new Date(),
+        },
+      });
     expect((await courseRequirements(user, courseId)).percent).toBe(before.percent);
-    await db.projectSubmission.update({
-      where: { userId_projectId: { userId: user, projectId: project.id } },
-      data: {
-        approved: true,
-        reviewedAt: new Date(),
-        feedback: "Fixture passes each required rubric criterion.",
-      },
-    });
+    for (const project of projects)
+      await db.projectSubmission.update({
+        where: { userId_projectId: { userId: user, projectId: project.id } },
+        data: {
+          approved: true,
+          reviewedAt: new Date(),
+          feedback: "Fixture passes each required rubric criterion.",
+        },
+      });
     await transaction((tx) => awardCourseCompletion(tx, user, courseId));
     expect((await courseRequirements(user, courseId)).percent).toBe(100);
     expect((await courseRequirements(user, courseId)).eligible).toBe(false);

@@ -358,7 +358,10 @@ export function NotebookWorkspace({
     setProgress(0);
     setStatus(`Uploading ${file.name}…`);
     try {
-      const fileNameToUse = customTitle || file.name;
+      const extension = file.name.split(".").at(-1) ?? "txt";
+      const fileNameToUse = customTitle
+        ? `${customTitle.replace(/\.(txt|md|markdown|docx|pdf|vtt|srt)$/i, "").slice(0, 119 - extension.length)}.${extension}`
+        : file.name;
       const source: Source = await new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         upload.current = xhr;
@@ -706,15 +709,16 @@ export function NotebookWorkspace({
         <section id="my-notebooks" className="stack space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-bold">My Study Notebooks ({notebooks.length})</h2>
-            <div className="relative w-64">
+            <div className="notebook-search relative w-64">
               <input
                 type="text"
                 placeholder="Search notebooks…"
+                aria-label="Search notebooks"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-8 pr-3 py-1.5 text-sm rounded-lg border border-[var(--line)] bg-[var(--panel2)]"
               />
-              <Search className="w-4 h-4 text-muted absolute left-2.5 top-2.5" />
+              <Search aria-hidden="true" className="w-4 h-4 text-muted absolute" />
             </div>
           </div>
 
@@ -920,7 +924,7 @@ export function NotebookWorkspace({
             </p>
           </div>
 
-          <div className="flex-1 overflow-y-auto min-h-0 pr-1 space-y-3 notebook-scroll">
+          <div className="flex-1 overflow-y-auto min-h-0 pr-1 space-y-3 custom-scrollbar">
             {/* Drag & Drop Upload Zone */}
             <div
               className={`source-dropzone ${dragActive ? "active" : ""}`}
@@ -984,6 +988,7 @@ export function NotebookWorkspace({
                 <input
                   type="text"
                   placeholder="Source title (e.g. Lecture 4 Notes)"
+                  aria-label="Source title"
                   value={pastedTitle}
                   onChange={(e) => setPastedTitle(e.target.value)}
                   maxLength={100}
@@ -992,6 +997,7 @@ export function NotebookWorkspace({
                 <textarea
                   rows={4}
                   placeholder="Paste text, notes, or lecture transcript here…"
+                  aria-label="Source text"
                   value={pastedText}
                   onChange={(e) => setPastedText(e.target.value)}
                   maxLength={200000}
@@ -1000,6 +1006,7 @@ export function NotebookWorkspace({
                 <input
                   type="url"
                   placeholder="Optional Source URL (provenance)"
+                  aria-label="Source URL"
                   value={provenance}
                   onChange={(e) => setProvenance(e.target.value)}
                   className="w-full px-2.5 py-1.5 text-xs rounded border border-[var(--line)] bg-[var(--panel)]"
@@ -1044,6 +1051,7 @@ export function NotebookWorkspace({
                     <input
                       type="checkbox"
                       disabled={busy || s.status !== "READY"}
+                      aria-label={`Select source ${s.title}`}
                       checked={selected.includes(s.id)}
                       onChange={(e) =>
                         setSelected((old) =>
@@ -1171,7 +1179,7 @@ export function NotebookWorkspace({
             </div>
 
             {/* Quick Prompt Suggestion Chips - COMPACT HORIZONTAL SCROLL (SAVES 180PX VERTICAL SPACE) */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-0.5 notebook-scroll select-none">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-0.5 custom-scrollbar select-none">
               <span className="tiny font-bold text-muted uppercase tracking-wider shrink-0 flex items-center gap-1">
                 <Sparkles className="w-3 h-3 text-[var(--accent)]" /> Prompts:
               </span>
@@ -1202,7 +1210,7 @@ export function NotebookWorkspace({
           </div>
 
           {/* DEDICATED INBUILT SCROLL FOR THE ANSWER FEED ONLY (SPACIOUS & EXPANDED) */}
-          <div className="flex-1 overflow-y-auto min-h-[380px] md:min-h-[480px] py-3 pr-2 space-y-4 notebook-scroll">
+          <div className="flex-1 overflow-y-auto min-h-[380px] md:min-h-[480px] py-3 pr-2 space-y-4 custom-scrollbar">
             {pendingResponse && (
               <div className="p-5 rounded-2xl bg-[var(--panel2)] border border-[var(--accent)]/40 shadow-sm flex items-center gap-3 animate-pulse">
                 <Sparkles className="w-5 h-5 text-[var(--accent)] animate-spin shrink-0" />
@@ -1519,7 +1527,7 @@ export function NotebookWorkspace({
                   type="button"
                   className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     activeTab === tab.id
-                      ? "bg-[var(--accent)] text-white shadow-sm"
+                      ? "bg-[var(--yellow)] text-[#09090b] shadow-sm"
                       : "text-muted hover:bg-[var(--panel2)]"
                   }`}
                   onClick={() => setActiveTab(tab.id as typeof activeTab)}
@@ -1532,7 +1540,7 @@ export function NotebookWorkspace({
           </div>
 
           {/* Tool Tab Content - INBUILT SCROLL */}
-          <div className="flex-1 overflow-y-auto min-h-0 py-2 pr-1 space-y-4 notebook-scroll">
+          <div className="flex-1 overflow-y-auto min-h-0 py-2 pr-1 space-y-4 custom-scrollbar">
             {/* ------------------------------------------------ */}
             {/* TAB 1: NOTES & STUDY GUIDES GENERATOR            */}
             {/* ------------------------------------------------ */}
@@ -1918,7 +1926,7 @@ export function NotebookWorkspace({
                           type="button"
                           className={`tiny px-2 py-0.5 rounded border border-[var(--line)] ${
                             audioSpeed === spd
-                              ? "bg-[var(--accent)] text-white"
+                              ? "bg-[var(--yellow)] text-[#09090b]"
                               : "bg-[var(--panel)] text-muted"
                           }`}
                           onClick={() => setAudioSpeed(spd)}

@@ -10,6 +10,12 @@ const expected = {
   "python/strings": "Work\nTickets: 3; cents: 375\nTrue",
   "python/collections": "3 4\n3\n2",
   "python/logic": "Booking accepted",
+  "python/control-flow/loops":
+    "1 accepted 3\n2 rejected 3\n3 rejected 3\n4 accepted 0\n5 rejected 0\npython 0\nweb 2\ncommand 1 book\nrange [1, 2, 3]",
+  "python/control-flow/functions":
+    "True accepted\nFalse invalid_quantity\nFalse insufficient_seats\nFalse invalid_quantity\nFalse invalid_quantity\nunchanged 3",
+  "python/control-flow/design": "3 None None\nBooked python: 3 seat(s); total 3.75; remaining 1\n1",
+  "python/control-flow/testing": "8 boundary cases passed",
   "java/values": "375\n500",
   "java/arithmetic": "3.0\n3.5\n-2\n2500000000",
   "java/decisions": "Student booking accepted\nfalse",

@@ -106,7 +106,7 @@ export const languages: Language[] = entries.map(([id, name, extension, starter]
       : id === "sql"
         ? "SQLite WASM (version reported on run)"
         : ["python", "java", "c", "cpp"].includes(id)
-          ? "Host / Remote runner"
+          ? "Isolated runner (version reported on run)"
           : null,
   stdin: ["javascript", "python", "java", "c", "cpp"].includes(id),
   preview: ["html", "css", "javascript"].includes(id),

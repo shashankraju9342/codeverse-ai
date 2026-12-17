@@ -116,13 +116,13 @@ export function CodeEditor({
           {
             "&": {
               fontSize: `${fontSize}px`,
-              background: light ? "#fff" : "#111521",
-              color: light ? "#172033" : "#e9eafa",
+              background: light ? "#fff" : "#101012",
+              color: light ? "#18181b" : "#f4f4f5",
             },
             ".cm-content": { minHeight: "300px", fontFamily: "monospace" },
             ".cm-gutters": {
-              background: light ? "#eee" : "#1b2030",
-              color: light ? "#555" : "#aeb8ce",
+              background: light ? "#f4f4f5" : "#202023",
+              color: light ? "#65656d" : "#a1a1aa",
               border: "none",
             },
             ".cm-cursor": { borderLeftColor: light ? "#111" : "#fff" },

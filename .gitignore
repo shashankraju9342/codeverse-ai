@@ -1,6 +1,7 @@
 node_modules/
 .next/
 .next-staging/
+.next-course-test/
 .env
 .env.*
 !.env.example
@@ -11,3 +12,7 @@ test-results/
 *.tsbuildinfo
 generated/
 public/ide-assets/
+output/
+tmp/
+.presentation-draft/
+scripts/current-page.png

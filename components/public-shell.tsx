@@ -4,11 +4,20 @@ export function PublicHeader() {
   return (
     <header className="public-header">
       <Brand />
-      <nav aria-label="Main navigation">
-        <Link href="/courses">Explore courses</Link>
-        <Link href="/learning-paths">Learning paths</Link>
-        <Link href="/gate">GATE prep</Link>
+      <nav aria-label="Main navigation" className="game-nav">
+        <details className="nav-dropdown">
+          <summary>
+            Courses <span aria-hidden="true">⌄</span>
+          </summary>
+          <div className="nav-dropdown-panel">
+            <Link href="/courses">Explore courses</Link>
+            <Link href="/learning-paths">Learning paths</Link>
+            <Link href="/gate">GATE preparation</Link>
+          </div>
+        </details>
         <Link href="/projects">Projects</Link>
+        <Link href="/pricing">Pricing</Link>
+        <Link href="/contact">Contact Us</Link>
       </nav>
       <div className="row">
         <Link className="button ghost" href="/sign-in">
@@ -17,6 +26,18 @@ export function PublicHeader() {
         <Link className="button primary" href="/sign-up">
           Start learning
         </Link>
+        <details className="public-mobile-nav nav-dropdown">
+          <summary aria-label="Open navigation">☰</summary>
+          <nav className="nav-dropdown-panel" aria-label="Mobile navigation">
+            <Link href="/courses">Courses</Link>
+            <Link href="/learning-paths">Learning paths</Link>
+            <Link href="/projects">Projects</Link>
+            <Link href="/gate">GATE preparation</Link>
+            <Link href="/pricing">Pricing</Link>
+            <Link href="/contact">Contact Us</Link>
+            <Link href="/sign-in">Sign in</Link>
+          </nav>
+        </details>
       </div>
     </header>
   );

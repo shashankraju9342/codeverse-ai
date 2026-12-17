@@ -102,52 +102,56 @@ it("autosave versus manual submission either includes the accepted save or rejec
     expect((await submitTest(user, a.id)).result).toEqual(result.result);
   }
 });
-it("a save waiting on a database lock cannot bypass a deadline that expires while blocked", async () => {
-  const user = await learner();
-  const a = await startTest(user, "demo-timer");
-  const lock = new pg.Client({ connectionString: process.env.DATABASE_URL });
-  await lock.connect();
-  try {
-    await lock.query("BEGIN");
-    await lock.query('SELECT id FROM "GateTestAttempt" WHERE id=$1 FOR UPDATE', [a.id]);
-    const pending = saveTest(
-      user,
-      a.id,
-      { "demo-cs-001": { answer: [1], timeSeconds: 10 } },
-      [],
-      0,
-      [],
-    );
-    const outcome = pending.then(
-      () => "accepted",
-      (error) => error,
-    );
-    let blocked = false;
-    for (let i = 0; i < 100; i++) {
-      const rows = await lock.query(
-        "SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE '%GateTestAttempt%'",
+// PGlite multiplexes one backend: pg_stat_activity cannot observe another session's row lock.
+it.skipIf(process.env.TEST_DB === "pglite")(
+  "a save waiting on a database lock cannot bypass a deadline that expires while blocked",
+  async () => {
+    const user = await learner();
+    const a = await startTest(user, "demo-timer");
+    const lock = new pg.Client({ connectionString: process.env.DATABASE_URL });
+    await lock.connect();
+    try {
+      await lock.query("BEGIN");
+      await lock.query('SELECT id FROM "GateTestAttempt" WHERE id=$1 FOR UPDATE', [a.id]);
+      const pending = saveTest(
+        user,
+        a.id,
+        { "demo-cs-001": { answer: [1], timeSeconds: 10 } },
+        [],
+        0,
+        [],
       );
-      if (rows.rowCount) {
-        blocked = true;
-        break;
+      const outcome = pending.then(
+        () => "accepted",
+        (error) => error,
+      );
+      let blocked = false;
+      for (let i = 0; i < 100; i++) {
+        const rows = await lock.query(
+          "SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE '%GateTestAttempt%'",
+        );
+        if (rows.rowCount) {
+          blocked = true;
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 20));
       }
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(blocked).toBe(true);
+      await lock.query(
+        'UPDATE "GateTestAttempt" SET "expiresAt"=clock_timestamp()-interval \'1 second\' WHERE id=$1',
+        [a.id],
+      );
+      await lock.query("COMMIT");
+      expect(await outcome).toMatchObject({ status: 409 });
+      const result = await finalizeExpiredAttempt(user, a.id);
+      expect(result.score).toBe(0);
+      expect(result.answers).toEqual({});
+    } finally {
+      await lock.query("ROLLBACK");
+      await lock.end();
     }
-    expect(blocked).toBe(true);
-    await lock.query(
-      'UPDATE "GateTestAttempt" SET "expiresAt"=clock_timestamp()-interval \'1 second\' WHERE id=$1',
-      [a.id],
-    );
-    await lock.query("COMMIT");
-    expect(await outcome).toMatchObject({ status: 409 });
-    const result = await finalizeExpiredAttempt(user, a.id);
-    expect(result.score).toBe(0);
-    expect(result.answers).toEqual({});
-  } finally {
-    await lock.query("ROLLBACK");
-    await lock.end();
-  }
-});
+  },
+);
 it("concurrent practice retries produce one answer, mastery update and reward", async () => {
   const user = await learner();
   const request = randomUUID();

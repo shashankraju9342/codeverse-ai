@@ -327,52 +327,63 @@ it("saves generated resources only after validating selected evidence", async ()
   );
   vi.stubEnv("AI_API_KEY", "test");
   vi.stubEnv("AI_MODEL", "fixture-model");
+  vi.stubEnv("STUDY_AI_PROVIDER", "openai-compatible");
+  const citation = {
+    sourceId: s.id,
+    chunkId: "0-0",
+    quote: "virtual memory into fixed-size pages",
+  };
   const content = {
     insufficient: false,
-    blocks: [
+    introduction: {
+      concept: "Paging",
+      text: "Paging uses fixed-size pages.",
+      citation,
+    },
+    sections: [
       {
-        text: "Paging uses fixed-size pages.",
-        citation: { sourceId: s.id, chunkId: "0-0", quote: "virtual memory into fixed-size pages" },
+        heading: "Memory layout",
+        style: "bullets",
+        items: [{ label: "Pages", text: "Virtual memory is divided into fixed-size pages." }],
+        citation,
       },
     ],
-    cards: [],
-    quiz: [],
   };
   const mock = vi
     .spyOn(globalThis, "fetch")
-    .mockResolvedValue(
-      new Response(
-        JSON.stringify({ choices: [{ message: { content: JSON.stringify(content) } }] }),
-      ),
+    .mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({ choices: [{ message: { content: JSON.stringify(content) } }] }),
+        ),
     );
   const request = { kind: "chat", level: "beginner", question: "paging", sourceIds: [s.id] };
   expect(await studyNotebook(users[0], n.id, request, new AbortController().signal)).toHaveProperty(
     "id",
   );
-  mock.mockResolvedValue(
-    new Response(
-      JSON.stringify({
-        choices: [
-          {
-            message: {
-              content: JSON.stringify({
-                ...content,
-                blocks: [
-                  {
-                    ...content.blocks[0],
-                    citation: { ...content.blocks[0].citation, sourceId: "foreign" },
+  mock.mockImplementation(
+    async () =>
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  ...content,
+                  introduction: {
+                    ...content.introduction,
+                    citation: { ...citation, sourceId: "foreign" },
                   },
-                ],
-              }),
+                }),
+              },
             },
-          },
-        ],
-      }),
-    ),
+          ],
+        }),
+      ),
   );
   await expect(
     studyNotebook(users[0], n.id, request, new AbortController().signal),
-  ).rejects.toThrow("Unverifiable");
+  ).rejects.toMatchObject({ status: 502 });
   expect(await db.studyResource.count({ where: { notebookId: n.id } })).toBe(1);
 });
 it("runs the real Cursor adapter against a fixture transport, persists proposals and cleans the remote VM", async () => {

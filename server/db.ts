@@ -8,7 +8,9 @@ export const db =
   new PrismaClient({
     adapter: new PrismaPg({
       connectionString: databaseURL,
-      max: 8,
+      // PGlite's socket server can mis-handle concurrent unnamed prepared
+      // statements across pooled connections. The browser fixture opts in.
+      max: process.env.PGLITE_POOL_MAX === "1" ? 1 : 8,
       connectionTimeoutMillis: 10000,
     }),
   });

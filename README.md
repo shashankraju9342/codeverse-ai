@@ -129,6 +129,10 @@ Copy the categories from `.env.example`. Core values are `DATABASE_URL`, `AUTH_S
 
 ## Verification
 
+`npm test` probes `DATABASE_URL` and automatically uses an in-memory PGlite database if PostgreSQL is unavailable (or no URL is configured). The test helper applies all migrations, seeds the course/GATE fixtures, and closes the database after the run. It uses the existing Prisma PostgreSQL adapter through a temporary loopback port, so no PostgreSQL installation or service on port 5440 is required.
+
+Set `TEST_DB=pglite` to always use the disposable database (`$env:TEST_DB = "pglite"; npm test` in PowerShell, or `TEST_DB=pglite npm test` in a POSIX shell). Set `TEST_DB=postgres` to require your configured PostgreSQL database and fail instead of falling back. Invalid credentials and configuration errors are surfaced rather than silently replaced. PGlite runs the auth, workflow, and concurrent-request tests; the single test that observes a second PostgreSQL backend's row lock through `pg_stat_activity` is skipped because PGlite multiplexes one backend. Run that test against an isolated PostgreSQL database for full lock-contention coverage.
+
 With the local database initialized:
 
 ```sh
@@ -141,13 +145,17 @@ npm run day3 -- test:e2e:bounded
 npm run build
 ```
 
-The complete test suite now includes destructive disposable-account tests and requires the isolated restored database created above. The `day3` runner validates that target, forces local test email, and runs the existing scripts with private isolated configuration. The bounded browser runner starts/stops its own servers; port 3002 must be free. Its LAN group skips unless run separately with a configured LAN origin. `npm run test:unit` runs only pure-domain and component tests. `npm run test:integration` runs learning/GATE database workflows. All integration/browser tests use synthetic fixtures and exercise real writes. **Never point this test configuration at production.**
+When using external PostgreSQL, the complete test suite includes destructive disposable-account tests and requires the isolated restored database created above. The `day3` runner validates that target, forces local test email, and runs the existing scripts with private isolated configuration. The bounded browser runner starts/stops its own servers; port 3002 must be free. Its LAN group skips unless run separately with a configured LAN origin. `npm run test:unit` runs pure-domain/component tests and local execution checks. `npm run test:integration` runs learning/GATE database workflows. All integration/browser tests use synthetic fixtures and exercise real writes. The PGlite fallback applies to Vitest only; browser tests still require the running app and its database. **Never point this test configuration at production.**
 
 If Chrome is unavailable, install Playwright Chromium (`npx playwright install chromium`) and remove `channel: "chrome"` from `playwright.config.ts`. A platform-specific optional Rolldown binding addresses npm's Windows native-optional-dependency issue while remaining skippable on other platforms.
 
 See `docs/FEATURE_STATUS.md` for the final recorded test results and outstanding dependency advisories. The repository does not treat a successful build as a substitute for launch review.
 
 ## Advanced learning batches
+
+The next Python batch, **Python Control Flow, Functions, and Testing**, extends the existing workshop booking receipt with four lessons, twelve required exercises, a twelve-question assessment and **Workshop Booking CLI v2**. It is included in `db:seed-courses` as an atomic additive seed; reruns preserve existing content, learner work and editorial status. See [the Python module delivery report](docs/PYTHON_CONTROL_FLOW_DELIVERY_REPORT.md) for validation and installation boundaries. `npm run check:python-booking` checks only repository-authored local Python examples/tests; it is not a browser pytest runner or a learner grading service.
+
+The [Interactive Learning Engine](docs/INTERACTIVE_LEARNING_ENGINE.md) adds a separately seeded, unpublished overlay to the existing Python loops lesson: trace, editable code, isolated public/hidden grading, saved work, five mastery checkpoints and optional protected tutoring. Run `db:migrate` and `db:seed-interactive`; use `EXECUTION_BACKEND=docker` with the documented Python image for validated local execution. Host Python/Java subprocess execution is no longer allowed. Review the linked report before publishing; legacy lessons, reviews and certificate requirements remain in place.
 
 After applying migrations and seeding the original catalog, run:
 

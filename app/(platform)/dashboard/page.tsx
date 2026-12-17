@@ -1,16 +1,37 @@
 import Link from "next/link";
+import Image from "next/image";
 import { redirect } from "next/navigation";
-import { Flame, Zap, BookOpen, Target, Play, Sparkles, ChevronRight, Orbit } from "lucide-react";
+import {
+  Flame,
+  BookOpen,
+  Play,
+  Sparkles,
+  ChevronRight,
+  Trophy,
+  Layers,
+  Code2,
+  Files,
+  Star,
+} from "lucide-react";
 import { pageUser } from "@/server/session";
 import { db } from "@/server/db";
-import { Heading, Stat, Card, Progress, Empty, Badge } from "@/components/ui";
+import { Card, Progress, Empty, Badge, CourseCard } from "@/components/ui";
 import { nextLevelXP, activityDay } from "@/lib/learning";
 import { courseRequirements } from "@/server/course-progress";
 import { rankCourses } from "@/lib/recommendations";
 export default async function Dashboard() {
   const user = await pageUser();
   if (!user.profile?.onboardingComplete) redirect("/onboarding");
-  const [enrollments, completed, xp, achievements, mastery, notebookCount, sourceCount, resourceCount] = await Promise.all([
+  const [
+    enrollments,
+    completed,
+    xp,
+    achievements,
+    mastery,
+    notebookCount,
+    sourceCount,
+    resourceCount,
+  ] = await Promise.all([
     db.enrollment.findMany({
       where: { userId: user.id },
       include: {
@@ -56,12 +77,12 @@ export default async function Dashboard() {
     .filter((e) => !e.completedAt || e.course.curriculumState === "PARTIAL")
     .slice(0, 2);
   const profile = user.profile;
-  const recommended = rankCourses(
+  const recommendations = rankCourses(
     await db.course.findMany({ where: { published: true } }),
     profile.goals,
     profile.experience,
     enrollments.map((e) => e.courseId),
-  )[0];
+  );
   const summaries = new Map(
     await Promise.all(
       enrollments.map(
@@ -83,267 +104,283 @@ export default async function Dashboard() {
   const max = Math.max(...days.map((d) => d.xp), 1);
   const gate = profile.goals.includes("GATE");
   return (
-    <>
-      <Heading
-        eyebrow="Your learning overview"
-        title={`Welcome back, ${user.name.split(" ")[0]}.`}
-        description="A little more curious. A little more capable. Let’s keep going."
-        action={
-          <Link href="/courses" className="button secondary">
-            Explore courses
-          </Link>
-        }
-      />
-      <div className="grid grid-4">
-        <Link className="card" href="/practice#coding-assistant">
-          <strong>AI Coding Assistant</strong>
-          <p className="tiny muted">Review code with Cursor</p>
-        </Link>
-        <Link className="card" href="/notebooks">
-          <strong>AI Study Notebook</strong>
-          <p className="tiny muted">
-            {notebookCount
-              ? `${notebookCount} active notebook${notebookCount > 1 ? "s" : ""}`
-              : "Learn from your materials"}
-          </p>
-        </Link>
-        <Link className="card" href="/notebooks#my-notebooks">
-          <strong>My Sources</strong>
-          <p className="tiny muted">
-            {sourceCount
-              ? `${sourceCount} indexed document${sourceCount > 1 ? "s" : ""}`
-              : "Your private source library"}
-          </p>
-        </Link>
-        <Link className="card" href="/notebooks#my-notebooks">
-          <strong>Saved Study Resources</strong>
-          <p className="tiny muted">
-            {resourceCount
-              ? `${resourceCount} notes, cards & quizzes`
-              : "Revisit notes, cards and quizzes"}
-          </p>
-        </Link>
-      </div>
-      <div className="grid grid-4">
-        <Stat
-          label="Learning streak"
-          value={
-            <>
-              {profile.streak} <span style={{ fontSize: "1rem", fontWeight: 400 }}>days</span>
-            </>
-          }
-          detail="Built one day at a time"
-          icon={<Flame />}
-        />
-        <Stat
-          label="Total experience"
-          value={profile.totalXP.toLocaleString()}
-          detail={`${Math.max(0, nextLevelXP(profile.currentLevel) - profile.totalXP)} XP to your next level`}
-          icon={<Zap />}
-        />
-        <Stat
-          label="Lessons completed"
-          value={completed}
-          detail={`${enrollments.filter((e) => e.completedAt && e.course.curriculumState !== "PARTIAL").length} courses completed`}
-          icon={<BookOpen />}
-        />
-        <Stat
-          label="Explorer level"
-          value={String(profile.currentLevel).padStart(2, "0")}
-          detail="Keep learning to level up"
-          icon={<Target />}
-        />
-      </div>
-      <div className="dashboard-grid">
-        <div className="stack">
-          <section>
-            <div className="row between" style={{ marginBottom: 18 }}>
-              <h2 style={{ margin: 0 }}>Continue your journey</h2>
-              <Link href="/my-learning" className="text-link">
-                My learning
-              </Link>
-            </div>
-            <div className="stack">
-              {courses.length ? (
-                courses.map((e) => {
-                  const lessons = e.course.modules.flatMap((m) => m.lessons);
-                  const done = lessons.filter((l) => l.progress.length).length;
-                  const summary = summaries.get(e.courseId)!;
-                  const next = lessons.find((l) => l.id === summary.resumeLessonId);
-                  const progress = summary.percent;
-                  return (
-                    <Card key={e.id} className="continue-card">
-                      <div className="continue-art">
-                        {e.course.skills[0] === "Python" ? "Py" : "</>"}
-                      </div>
-                      <div>
-                        <Badge tone="violet">{e.course.level}</Badge>
-                        <h3>{e.course.title}</h3>
-                        <p>{next?.title}</p>
-                        <p className="tiny">
-                          {summary.completedModules}/{summary.modules.length} published modules
-                          complete
-                          {e.course.curriculumState === "PARTIAL"
-                            ? " · Full course in development"
-                            : ""}
-                        </p>
-                        <div className="row between tiny muted">
-                          <span>
-                            {done} of {lessons.length} lessons
-                          </span>
-                          <span>{progress}%</span>
-                        </div>
-                        <Progress value={progress} />
-                      </div>
-                      <Link
-                        className="button secondary small"
-                        href={
-                          next ? `/learn/${e.course.slug}/${next.id}` : `/courses/${e.course.slug}`
-                        }
-                      >
-                        <Play size={13} />
-                        Resume
-                      </Link>
-                    </Card>
-                  );
-                })
-              ) : (
-                <Card>
-                  <Empty
-                    title="Your first course is waiting."
-                    description="Pick a foundation course and turn curiosity into progress."
-                    href="/courses"
-                    label="Find your first course"
-                  />
-                </Card>
-              )}
-            </div>
-          </section>
-          <Card>
-            <div className="row between">
-              <h2 style={{ margin: 0 }}>Your learning rhythm</h2>
-              <Badge>Last 7 days</Badge>
-            </div>
-            <div className="row between" style={{ marginTop: 15 }}>
-              <span className="muted tiny">Experience earned through completed work</span>
-              <b className="accent">{xp.reduce((s, x) => s + x.amount, 0)} XP</b>
-            </div>
-            <div className="activity-bars" aria-label="XP earned by day">
-              {days.map((d, i) => (
-                <div key={i} className="activity-column">
-                  <div
-                    style={{ height: `${Math.max(2, (d.xp / max) * 100)}px` }}
-                    title={`${d.day}: ${d.xp} XP`}
-                  />
-                  <span>{d.day}</span>
-                  <span>{d.xp}</span>
-                </div>
-              ))}
-            </div>
-          </Card>
-          {gate && (
-            <Card>
-              <div className="row between">
-                <h2 style={{ margin: 0 }}>Your GATE focus</h2>
-                <Link href="/gate" className="text-link">
-                  Command center
-                </Link>
-              </div>
-              {mastery.length ? (
-                mastery.map((m) => (
-                  <div className="list-row" key={m.id}>
-                    <div>
-                      <h3>{m.topic.name}</h3>
-                      <p>
-                        {Math.round((m.correct / m.attempted) * 100)}% accuracy across {m.attempted}{" "}
-                        attempts
-                      </p>
-                    </div>
-                    <Link href={`/gate/pyq?topic=${m.topicId}`} className="button secondary small">
-                      Practice
-                    </Link>
-                  </div>
-                ))
-              ) : (
-                <Empty
-                  title="Find your starting point."
-                  description="A short diagnostic will help you decide what to practice next."
-                  href="/gate/mock-tests"
-                  label="Take the diagnostic"
-                />
-              )}
-            </Card>
-          )}
-        </div>
-        <div className="stack dashboard-side">
-          {recommended && (
-            <Card>
-              <div className="eyebrow">Selected for your goals</div>
-              <h3>{recommended.title}</h3>
-              <p className="tiny">{recommended.subtitle}</p>
-              <p className="tiny muted">Recommended from your interests and experience level.</p>
-              <Link className="button secondary" href={`/courses/${recommended.slug}`}>
-                Explore this course
-              </Link>
-            </Card>
-          )}
-          <Card className="challenge">
-            <div className="row between">
-              <div className="challenge-icon">
-                <Sparkles size={22} />
-              </div>
-              <Badge tone="violet">TODAY’S FOCUS</Badge>
-            </div>
-            <h3>{gate ? "A question worth thinking about." : "Make something small."}</h3>
-            <p>
-              {gate
-                ? "Try the daily practice set. Focus on your reasoning, then review the explanation."
-                : "Explore the coding playground and build an accessible page with HTML and CSS."}
-            </p>
-            <div className="row tiny muted">
-              <Zap size={14} />
-              XP for your first correct answer
-            </div>
-            <Link className="button primary" href={gate ? "/gate/daily-challenge" : "/practice"}>
-              {gate ? "Start daily practice" : "Open playground"}
+    <div className="dashboard-reference-grid">
+      <div className="stack">
+        <section className="dashboard-welcome" aria-label="Welcome back">
+          <Image src="/images/pixel/learning-arcade.svg" alt="" width={116} height={116} priority />
+          <h1 className="dashboard-welcome-message">
+            Welcome back <strong>{user.name}</strong>, start learning something new!
+          </h1>
+        </section>
+        <section>
+          <div className="dashboard-section-heading">
+            <h2 style={{ fontSize: 36, margin: 0 }}>Your enrolled courses</h2>
+            <Link className="text-link" href="/my-learning">
+              View all
             </Link>
-          </Card>
-          <Card>
-            <h2>Recent achievements</h2>
-            {achievements.length ? (
-              achievements.map((a) => (
-                <div className="list-row" key={a.id}>
-                  <div className="row">
-                    <Orbit className="accent" size={22} />
-                    <div>
-                      <h3>{a.achievement.title}</h3>
-                      <p>{a.achievement.description}</p>
+          </div>
+          <div className="stack">
+            {courses.length ? (
+              courses.map((enrollment) => {
+                const progress = summaries.get(enrollment.courseId)!;
+                const lessons = enrollment.course.modules.flatMap((module) => module.lessons);
+                const done = lessons.filter((lesson) => lesson.progress.length).length;
+                const next = lessons.find((lesson) => lesson.id === progress.resumeLessonId);
+                return (
+                  <Card className="continue-card" key={enrollment.id}>
+                    <div className="continue-art">
+                      <Image src="/images/pixel/quest-books.svg" alt="" width={82} height={82} />
                     </div>
+                    <div>
+                      <Badge tone="violet">{enrollment.course.level}</Badge>
+                      <h3>{enrollment.course.title}</h3>
+                      <p>{next?.title ?? "Review your published lessons"}</p>
+                      <p className="tiny">
+                        {progress.completedModules}/{progress.modules.length} published modules
+                        complete
+                        {enrollment.course.curriculumState === "PARTIAL"
+                          ? " · Full course in development"
+                          : ""}
+                      </p>
+                      <div className="row between tiny">
+                        <span>
+                          {done} of {lessons.length} lessons
+                        </span>
+                        <b>{progress.percent}%</b>
+                      </div>
+                      <Progress value={progress.percent} />
+                    </div>
+                    <Link
+                      className="button primary small"
+                      href={
+                        next
+                          ? `/learn/${enrollment.course.slug}/${next.id}`
+                          : `/courses/${enrollment.course.slug}`
+                      }
+                    >
+                      <Play size={13} /> Resume
+                    </Link>
+                  </Card>
+                );
+              })
+            ) : (
+              <Card className="dashboard-enrolled-empty">
+                <Empty
+                  title="Your first course is waiting."
+                  description="You don't have any enrolled courses. Pick a foundation and start your adventure."
+                  href="/courses"
+                  label="Browse all courses"
+                />
+              </Card>
+            )}
+          </div>
+        </section>
+        <section>
+          <div className="dashboard-section-heading">
+            <h2>Explore other courses</h2>
+            <Link className="button primary small" href="/courses">
+              View all
+            </Link>
+          </div>
+          <div className="grid dashboard-recommended">
+            {recommendations.slice(0, 2).map((course) => (
+              <CourseCard key={course.id} course={course} />
+            ))}
+          </div>
+          {!recommendations.length && (
+            <Card>
+              <p>You’ve explored the available courses. Revisit a favorite or try a project.</p>
+              <Link className="text-link" href="/projects">
+                Explore projects
+              </Link>
+            </Card>
+          )}
+        </section>
+        <section>
+          <div className="dashboard-section-heading">
+            <h2>Your learning toolkit</h2>
+          </div>
+          <div className="dashboard-tools">
+            <Link className="card" href="/practice#coding-assistant">
+              <Code2 />
+              <div>
+                <strong>AI Coding Assistant</strong>
+                <p className="tiny">Review code with Cursor</p>
+              </div>
+            </Link>
+            <Link className="card" href="/notebooks">
+              <BookOpen />
+              <div>
+                <strong>AI Study Notebook</strong>
+                <p className="tiny">
+                  {notebookCount
+                    ? `${notebookCount} active notebooks`
+                    : "Learn from your materials"}
+                </p>
+              </div>
+            </Link>
+            <Link className="card" href="/notebooks#my-notebooks">
+              <Files />
+              <div>
+                <strong>My sources</strong>
+                <p className="tiny">{sourceCount} indexed documents</p>
+              </div>
+            </Link>
+            <Link className="card" href="/notebooks#my-notebooks">
+              <Layers />
+              <div>
+                <strong>Saved study resources</strong>
+                <p className="tiny">{resourceCount} notes, cards & quizzes</p>
+              </div>
+            </Link>
+          </div>
+        </section>
+        <Card className="dashboard-rhythm">
+          <div className="row between wrap">
+            <h2 style={{ margin: 0 }}>Your learning rhythm</h2>
+            <Badge>Last 7 days</Badge>
+          </div>
+          <div className="row between" style={{ marginTop: 15 }}>
+            <span className="muted tiny">Experience earned through completed work</span>
+            <b className="accent">{xp.reduce((sum, entry) => sum + entry.amount, 0)} XP</b>
+          </div>
+          <div className="activity-bars" aria-label="XP earned by day">
+            {days.map((day, index) => (
+              <div key={index} className="activity-column">
+                <div
+                  style={{ height: `${Math.max(2, (day.xp / max) * 100)}px` }}
+                  title={`${day.day}: ${day.xp} XP`}
+                />
+                <span>{day.day}</span>
+                <span>{day.xp}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+        {gate && (
+          <Card>
+            <div className="row between wrap">
+              <h2>Your GATE focus</h2>
+              <Link href="/gate" className="text-link">
+                Command center
+              </Link>
+            </div>
+            {mastery.length ? (
+              mastery.map((item) => (
+                <div className="list-row" key={item.id}>
+                  <div>
+                    <h3>{item.topic.name}</h3>
+                    <p>
+                      {Math.round((item.correct / item.attempted) * 100)}% accuracy across{" "}
+                      {item.attempted} attempts
+                    </p>
                   </div>
+                  <Link href={`/gate/pyq?topic=${item.topicId}`} className="button secondary small">
+                    Practice
+                  </Link>
                 </div>
               ))
             ) : (
-              <p className="tiny">
-                Complete your first lesson to unlock First Step. Your achievements will appear here.
-              </p>
+              <Empty
+                title="Find your starting point."
+                description="A short diagnostic will help you decide what to practice next."
+                href="/gate/mock-tests"
+                label="Take the diagnostic"
+              />
             )}
-            <Link className="text-link row" href="/achievements">
-              View all achievements
-              <ChevronRight size={14} />
-            </Link>
           </Card>
-          <Card>
-            <div className="eyebrow">Your daily intention</div>
-            <h3>{profile.dailyMinutes} minutes of possibility.</h3>
-            <p className="tiny">
-              Your goal is a guide. Start where you are, and come back when you can.
-            </p>
-            <Link className="text-link" href="/settings">
-              Adjust your learning goals
-            </Link>
-          </Card>
-        </div>
+        )}
       </div>
-    </>
+      <aside className="stack" aria-label="Your learning profile">
+        <section className="dashboard-profile">
+          <div className="dashboard-profile-user">
+            <Image src="/images/pixel/learning-arcade.svg" alt="" width={58} height={58} />
+            <div>
+              <strong>{user.name}</strong>
+              <small>{user.email}</small>
+            </div>
+          </div>
+          <div className="dashboard-profile-stats">
+            <div>
+              <Star />
+              <div>
+                <b>{profile.totalXP.toLocaleString()}</b>
+                <span>Total XP</span>
+              </div>
+            </div>
+            <div>
+              <Trophy />
+              <div>
+                <b>{achievements.length}</b>
+                <span>Recent badges</span>
+              </div>
+            </div>
+            <div>
+              <Flame />
+              <div>
+                <b>{profile.streak}</b>
+                <span>Daily streak</span>
+              </div>
+            </div>
+            <div>
+              <BookOpen />
+              <div>
+                <b>{completed}</b>
+                <span>Lessons completed</span>
+              </div>
+            </div>
+          </div>
+          <p className="tiny" style={{ margin: "24px 0 0" }}>
+            Level {profile.currentLevel} ·{" "}
+            {Math.max(0, nextLevelXP(profile.currentLevel) - profile.totalXP)} XP to your next level
+          </p>
+        </section>
+        <section className="dashboard-quest">
+          <Sparkles />
+          <h2>{gate ? "Your daily challenge" : "Build something new"}</h2>
+          <p>
+            {gate
+              ? "Try the daily practice set. Focus on your reasoning, then review the explanation."
+              : "Turn what you've learned into something real. Your coding playground is ready."}
+          </p>
+          <Link className="button primary" href={gate ? "/gate/daily-challenge" : "/practice"}>
+            {gate ? "Start daily practice" : "Open playground"}
+          </Link>
+        </section>
+        <Card>
+          <h2>Recent achievements</h2>
+          {achievements.length ? (
+            achievements.map((entry) => (
+              <div className="list-row" key={entry.id}>
+                <div className="row">
+                  <Trophy className="accent" size={24} />
+                  <div>
+                    <h3>{entry.achievement.title}</h3>
+                    <p>{entry.achievement.description}</p>
+                  </div>
+                </div>
+              </div>
+            ))
+          ) : (
+            <p className="tiny">
+              Complete your first lesson to unlock First Step. Your achievements will appear here.
+            </p>
+          )}
+          <Link className="text-link row" href="/achievements">
+            View all achievements <ChevronRight size={14} />
+          </Link>
+        </Card>
+        <Card>
+          <div className="eyebrow">Your daily intention</div>
+          <h3>{profile.dailyMinutes} minutes of possibility.</h3>
+          <p className="tiny">
+            Your goal is a guide. Start where you are, and come back when you can.
+          </p>
+          <Link className="text-link" href="/settings">
+            Adjust your learning goals
+          </Link>
+        </Card>
+      </aside>
+    </div>
   );
 }

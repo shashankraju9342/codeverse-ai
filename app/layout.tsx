@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./arcade.css";
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
   title: { default: "Codeverse AI — Learn. Practice. Build.", template: "%s | Codeverse AI" },
@@ -15,6 +16,25 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              try {
+                window.addEventListener('error', function(e) {
+                  if (
+                    e?.message?.includes('ethereum') ||
+                    (e?.filename && e.filename.includes('chrome-extension://'))
+                  ) {
+                    e.stopImmediatePropagation();
+                    e.preventDefault();
+                  }
+                }, true);
+              } catch (_) {}
+            `,
+          }}
+        />
+      </head>
       <body>
         <script
           dangerouslySetInnerHTML={{
